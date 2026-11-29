@@ -25,6 +25,7 @@ const I = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
   sos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16v.5"/>', timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4M9 2h6M19 6l1.5-1.5"/>',
   leaf: '<path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14zM5 19l7-7"/>', journal: '<path d="M6 3h11a2 2 0 0 1 2 2v16H8a2 2 0 0 1-2-2zM6 17a2 2 0 0 1 2-2h11M10 7h5"/>',
+  moon: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   pulse: '<path d="M3 12h4l2-6 4 12 2-6h6"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
 };
 export const ic = (n, size = 20, sw = 1.8) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n] || I.spark}</svg>`;
@@ -51,7 +52,7 @@ export function fmtLeft(ms) {
 }
 export const fmtMin = (m) => (m === null || m === undefined ? '—' : m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`);
 
-export function bars(items, { max, height = 110, color = 'var(--ink)', zeroGood = false } = {}) {
+export function bars(items, { max, height = 110, color = 'var(--accent)', zeroGood = false } = {}) {
   const m = max || Math.max(1, ...items.map((x) => x.v));
   return `<div class="chart" style="height:${height + 20}px;grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map((x) => `<div class="b"><i class="${x.v === 0 ? (zeroGood ? 'zero' : 'none') : ''}" style="height:${Math.max(4, Math.round((x.v / m) * height))}px;${x.v ? `background:${x.color || color}` : ''}" title="${esc(x.label)}: ${x.v}"></i><span>${esc(x.label)}</span></div>`).join('')}</div>`;
 }

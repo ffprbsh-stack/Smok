@@ -12,7 +12,7 @@ function rewards() {
   const groups = [...new Set(b.map((y) => y.group))];
   return `<main class="screen">${header('Rewards')}
     <section class="hero col" style="gap:10px;border-radius:26px"><div class="between"><div class="row"><span class="avatar">${svgPath(L.AVATARS[p().avatar || 0].path, 26)}</span><div class="col" style="gap:2px"><span class="eyebrow">Level ${x.level}</span><span style="font-size:24px;font-weight:800">${x.total.toLocaleString()} XP</span></div></div><span class="muted" style="font-size:12px">${x.toNext} XP to level ${x.level + 1}</span></div>
-      <div class="bar" style="background:#2A3830;height:10px"><i style="width:${Math.round(x.progress * 100)}%;background:var(--ring)"></i></div></section>
+      <div class="bar" style="background:var(--track);height:10px"><i style="width:${Math.round(x.progress * 100)}%;background:var(--ring)"></i></div></section>
     <section class="card col" style="gap:10px"><span class="h3">Daily missions</span>${ch.daily.map(mission).join('')}</section>
     <section class="card col" style="gap:10px"><span class="h3">Weekly challenges</span>${ch.weekly.map(mission).join('')}</section>
     <section class="card col" style="gap:10px"><span class="h3">Monthly challenges</span>${ch.monthly.map(mission).join('')}</section>

@@ -17,13 +17,13 @@ export function defaultData(name = '') {
       prices: { 'surya-red': 350, 'surya-blue': 350, 'shikhar-ice': null, 'surya-24': null, 'khukri': null, 'other': null },
       priceHistory: [], stickPrice: 20, perDay: 10, yearsSmoked: 5, wakeHour: 7,
       currency: 'NPR', inflation: 8,
-      reasons: [], why: '', lang: 'en', dark: false,
+      reasons: [], why: '', lang: 'en', dark: false, darkMode: 'light',
       reminders: true, reminderHour: 20, notifyLevel: 'normal', quietStart: 22, quietEnd: 7,
       morningReport: true, riskAlerts: true, checkins: true,
       privacy: false, lock: 'none', pinHash: null,
       fontScale: 1, reduceMotion: false,
       theme: null, avatar: 0,
-      homeCards: ['timer', 'stats', 'limit', 'forecast', 'challenge', 'recovery', 'garden'],
+      homeCards: ['timer', 'stats', 'limit', 'forecast', 'heatmap', 'challenge', 'recovery', 'garden'],
       hiddenCards: [],
       features: { coach: true, game: true, garden: true, social: true, journal: true },
       compareItems: [['Plate of momo', 180], ['Dal bhat thali', 250], ['Cup of chiya', 30], ['Mobile data pack', 500], ['Cinema ticket', 400], ['Trip to Pokhara', 8000]],
@@ -48,6 +48,8 @@ function merge(base, saved) {
   out.profile = { ...base.profile, ...(saved.profile || {}) };
   out.profile.prices = { ...base.profile.prices, ...((saved.profile || {}).prices || {}) };
   out.profile.features = { ...base.profile.features, ...((saved.profile || {}).features || {}) };
+  if (saved.profile && saved.profile.darkMode === undefined) out.profile.darkMode = saved.profile.dark ? 'dark' : 'light';
+  for (const k of base.profile.homeCards) if (!out.profile.homeCards.includes(k)) out.profile.homeCards.push(k);
   for (const k of ['logs', 'journal', 'breathing', 'goals', 'friendChallenges', 'celebrated', 'chat', 'memory', 'errors'])
     out[k] = Array.isArray(saved[k]) ? saved[k] : base[k];
   // Older builds kept a single goal object.

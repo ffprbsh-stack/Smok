@@ -17,7 +17,8 @@ export const brandName = (p) => (p.brand === 'other' && p.customBrand ? p.custom
 
 // Unlockable themes (by level). Each overrides the brand colours.
 export const THEMES = [
-  { id: null, name: 'Your brand', level: 1 },
+  { id: null, name: 'Breavo Blue', level: 1, color: '#2F6BFF', ring: '#2F6BFF', solid: '#2F6BFF', dark: '#5B8CFF' },
+  { id: 'brand', name: 'Your cigarette brand', level: 1 },
   { id: 'himalaya', name: 'Himalaya', level: 2, color: '#2F5D8A', ring: '#9CC7F0', solid: '#2F5D8A' },
   { id: 'rhodo', name: 'Rhododendron', level: 3, color: '#B3264F', ring: '#F27A9B', solid: '#A61E46' },
   { id: 'sunrise', name: 'Sunrise', level: 5, color: '#C2621B', ring: '#F5A65B', solid: '#A9520F' },

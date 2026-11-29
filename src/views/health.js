@@ -9,7 +9,7 @@ function health() {
   const coPct = Math.min(100, Math.round((free / (12 * L.HOUR)) * 100));
   return `<main class="screen">${header('Health & recovery')}
     <section class="hero between" style="border-radius:24px;padding:16px 18px"><div class="col"><span class="eyebrow">Milestones reached</span><span style="font-size:28px;font-weight:800">${reached} <span class="muted" style="font-size:15px;font-weight:600">of ${L.MILESTONES.length}</span></span></div>
-      <div class="row" style="gap:5px">${L.MILESTONES.map(([at], i) => `<span style="width:8px;height:28px;border-radius:4px;background:${free >= at ? 'var(--ring)' : i === reached ? '#2C7F74' : '#2A3830'}"></span>`).join('')}</div></section>
+      <div class="row" style="gap:5px">${L.MILESTONES.map(([at], i) => `<span style="width:8px;height:28px;border-radius:4px;background:${free >= at ? 'var(--ring)' : i === reached ? 'var(--soft)' : 'var(--track)'}"></span>`).join('')}</div></section>
     <section class="card col" style="gap:8px"><div class="between"><span class="h3">Carbon monoxide recovery</span><b style="color:var(--accent)">${coPct}%</b></div><div class="bar" style="height:10px"><i style="width:${coPct}%"></i></div>
       <span class="small" style="font-weight:500">Estimated: CO levels usually return to normal about 12 hours after your last cigarette.</span></section>
     <div class="timeline">${L.MILESTONES.map(([at, time, text], i) => {

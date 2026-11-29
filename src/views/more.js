@@ -89,7 +89,7 @@ function settings() {
     <div class="list">
       <div class="item"><span>${t('language')}</span><div class="seg" style="padding:3px;border-radius:12px"><button class="${getLang() === 'en' ? 'on' : ''}" data-a="setLang" data-v="en" style="height:34px">English</button><button class="${getLang() === 'ne' ? 'on' : ''}" data-a="setLang" data-v="ne" style="height:34px">नेपाली</button></div></div>
       <div class="item"><span>Currency</span><select class="field" style="width:150px;height:40px" data-ch="setCurrency" aria-label="Currency">${Object.entries(L.CURRENCIES).map(([k, c]) => `<option value="${k}" ${pr.currency === k ? 'selected' : ''}>${k} (${c.sym.trim()})</option>`).join('')}</select></div>
-      ${sw('dark', t('darkMode'), 'Easier on the eyes at night')}
+      <div class="item"><span>Appearance</span><div class="seg" style="padding:3px;border-radius:12px">${[['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']].map(([k, l]) => `<button class="${(pr.darkMode || 'light') === k ? 'on' : ''}" data-a="setMode" data-v="${k}" style="height:34px;padding:0 10px">${l}</button>`).join('')}</div></div>
       <button class="item" data-a="editPlan">${t('editPlan')}, brand & prices ${ic('chev', 18)}</button>
       <button class="item" data-a="go" data-v="dashboard">Customize dashboard ${ic('chev', 18)}</button>
     </div>
@@ -136,6 +136,7 @@ register({
     editPlan() { p().onboarded = false; S.ui.onb = 0; render(); },
     setLang(v) { p().lang = v; persist(); render(); },
     toggle(v) { p()[v] = !p()[v]; persist(); render(); if (['reminders', 'morningReport', 'riskAlerts', 'checkins', 'privacy'].includes(v)) schedule(d(), true); },
+    setMode(v) { p().darkMode = v; p().dark = v === 'dark'; persist(); render(); },
     flag(v) { p().features[v] = !p().features[v]; persist(); render(); },
     notifyLevel(v) { p().notifyLevel = v; persist(); render(); schedule(d()); },
     hourSet(v, el) { p()[el.dataset.k] = Number(v); persist(); render(); schedule(d()); },
