@@ -1,0 +1,8 @@
+{
+  "appId": "com.clear.smoketracker",
+  "appName": "Clear",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#F3F5F1"
+  }
+}
