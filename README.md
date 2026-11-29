@@ -1,56 +1,46 @@
-# Clear — AI smoke tracker (Android)
+# Breavo: your personal smoking intelligence
 
-A quit-smoking app for Nepal. It tracks Surya, Shikhar, Khukri and other brands, loose (khulla) or pack buys, shows prices in rupees, and works in English and नेपाली.
-All data stays **on the phone**. Nothing is sent to a server.
+**Track. Understand. Reduce. Quit. Breathe better. Live better.**
 
-## What's inside
+Breavo is an offline-first Android app built for Nepal and beyond. It supports Surya, Shikhar, Khukri and custom brands, loose (khulla) or pack logging, 12 currencies, and English or नेपाली. All data stays on the phone.
 
-| Screen | What it does |
-|---|---|
-| Onboarding | Goal (stop on a day / cut down over 6 weeks), brand + pack price, cigarettes a day, your reasons and name |
-| Home | Live smoke-free timer, money saved, cigarettes not smoked, cravings beaten, today's limit, craving forecast, body recovery |
-| Quick log (+) | "I beat a craving" or "I smoked", intensity, local triggers (chiya break, after dal bhat, friends & gaff…), mood, khulla or pack count |
-| Coach | 1-minute SOS breathing, offline coach replies based on your own logs, voice input (English or Nepali), distractions |
-| Insights | Cigarettes per day (week / 7 weeks), top triggers, pattern found, milestone badges |
-| Health timeline | 9 recovery milestones from 20 minutes to 10 years |
-| Savings goals | Savings jar with earbuds, Poon Hill trek, Dashain gifts, or your own goal |
-| Slip-up | No-shame screen that keeps your progress and gives a tip for next time |
-| Share | Milestone card in three styles, shared through any app |
-| Profile | Language, dark mode, reminders, loose-cigarette price, export data, delete all data |
+## Architecture: three engines
 
-Other features:
-- The brand you pick colours the whole app, and dark mode follows it.
-- An evening check-in notification, plus a heads-up 10 minutes before your usual high-risk time. Both are scheduled on the phone.
+| Engine | Code | What it does |
+|---|---|---|
+| Tracking | `src/store.js`, `src/views/home.js` | Logs cigarettes, cravings, triggers, mood, place, spend, journal; multi-profile on-device storage |
+| Intelligence | `src/logic.js`, `src/coach.js` | Patterns, heatmap, intervals, first-cigarette, velocity, consistency, risk alerts, forecasts, digital twin, finance projections |
+| Behaviour change | `src/notify.js`, `src/views/*` | Adaptive targets, just-in-time notifications, SOS, delay challenge, XP/missions/garden, relapse recovery |
 
-## Where data is stored
+## Features by area
+1. **Smoking intelligence:** pattern detection (hour/day/3-hour window), trigger analysis, craving prediction, weekday × hour heatmap, interval analysis, first-cigarette tracking, smoking velocity, consistency score, risk alerts, week-over-week comparison.
+2. **AI coach (offline):** 24/7 chat, natural-language logging ("I smoked 2 after lunch"), voice logging (English/Nepali), recommendations, craving help, relapse analysis, strategy, daily and weekly reports, conversation memory ("remember that…"), encouragement based on your progress.
+3. **Reduce & quit:** gradual 6-week program or cold turkey, custom quit date, daily limits, weekly targets, targets that ease automatically when you struggle, cigarette-free hours and days, relapse recovery mode, slips that keep your history, craving countdown, delay-a-cigarette challenge, emergency support mode, roadmap.
+4. **Money:** lifetime spend, day/week/month/year spend, cost per cigarette and per session, saved by reducing or quitting, 1/5/10-year projections with inflation, price tracker, custom brands and pack sizes, 12 currencies, comparisons with real purchases, multiple savings goals, money milestones, opportunity cost, anomaly detection, virtual savings balance.
+5. **Health:** smoke-free counter, recovery timeline, CO recovery, education on heart, lungs and withdrawal, breathing tracker, daily journal (cough, breathlessness, energy, sleep, exercise, resting heart rate), milestone notifications, weekly health summary.
+6. **Smart notifications:** morning report, evening summary, high-risk time alerts, stress check-ins, reduction reminders, streak protection, missed-log detection, milestone alerts, unusual-frequency alerts, quiet hours, low/normal/high frequency, automatic slow-down after 3 days away.
+7. **Motivation:** XP and levels, daily/weekly/monthly challenges, streaks, badges, money and avoided-cigarette achievements, a garden that grows with smoke-free days, unlockable themes and avatars, comeback badge, personal bests, journey calendar, private sharing, friend and group challenges.
+8. **Support:** accountability partner, family invitations, emergency contacts with one-tap calling, Nepal quit-tobacco hotline **1132**, local and expert resources.
+9. **Reports:** day/week/month/year/custom ranges, trends, time-of-day, weekday, distribution, mood/stress/place correlations, before-vs-now, success rate, **PDF, CSV and Excel export**.
+10. **Platform:** offline-first, encrypted backups (AES-GCM + PBKDF2), automatic daily snapshots, Android Auto Backup, JSON export, delete data, PIN and fingerprint lock, privacy mode, multiple profiles, customizable dashboard, feature flags (Labs), English/Nepali, text size and reduce-motion, local error log.
+11. **Differentiators:** smoking digital twin, what-if simulator, life impact dashboard, adaptive personalization, recovery passport.
 
-`src/store.js` saves everything as one JSON record with `@capacitor/preferences`, which is Android's private **SharedPreferences** for the app. Other apps can't read it, and it survives app restarts and updates. Uninstalling the app removes it.
-In a desktop browser (`npm run dev`) the same code uses `localStorage`.
+**Needs a server, marked "Coming soon" in the app:** anonymous community and discussion groups, quit-buddy matching, leaderboards, success stories, multi-device cloud sync, Health Connect and wearables, location-based alerts, subscriptions, remote config, crash and usage analytics, and a cloud LLM coach. All of these need accounts and a backend, so they are planned for a future update rather than faked.
+
+## Storage
+One JSON record per profile, kept in Android's private **SharedPreferences** via `@capacitor/preferences`. Older "Clear" data is migrated automatically. The app also keeps 7 days of snapshots in its private storage, and Android Auto Backup backs up the app to your Google account. Encrypted `.breavo` backup files can be saved anywhere and restored on any phone.
 
 ## Build the APK
+Every push to `main` builds the app on GitHub and publishes **Breavo.apk** on the repo's Releases page.
+On your own computer you need Node 22+, JDK 21 and the Android SDK. Then run `npm install` and `npm run apk`.
 
-**Option A: GitHub (no Android Studio needed)**
-1. Push this folder to a GitHub repo on the `main` branch.
-2. Open **Actions → Build Android APK**. It runs on every push, or you can start it by hand with *Run workflow*.
-3. Download `clear-debug-apk` from the finished run, unzip it, and install `app-debug.apk` on your phone. Allow "install unknown apps" when asked.
-
-**Option B: your computer**
-Requirements: Node 22+, JDK 21, Android Studio (SDK 36).
-```bash
-npm install
-npm run android      # builds, syncs and opens Android Studio → press Run
-# or, from the command line:
-npm run apk          # APK at android/app/build/outputs/apk/debug/app-debug.apk
-```
+All builds are signed with `android/app/debug.keystore`, so each new APK installs as an update over the last. That key is public: for a Play Store release, make your own private keystore.
 
 ## Develop
 ```bash
-npm run dev          # http://localhost:5173 (use the phone view in DevTools)
-npm run sync         # after changing web code, copy it into the Android project
+npm install
+npm run dev        # http://localhost:5173 in a phone-sized window
+npm run sync       # copy web changes into the Android project
 ```
 
-## Notes
-- The coach runs offline with rules built from your own logs. To use a real AI model later, replace `coachReply()` in `src/logic.js` with an API call.
-- Pack prices, the Rs 20 loose-cigarette price and brand colours are editable defaults.
-- Health milestones are general public-health guidance, not medical advice.
-- For a Play Store release, create a signing key and run `./gradlew bundleRelease` in `android/`.
+Health information is general population guidance, not medical advice.

@@ -35,18 +35,18 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Clear.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Breavo.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: clear-debug-apk
+          name: breavo-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Publish APK as a release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Clear build ${{ github.run_number }}
-          body: Debug APK. Download Clear.apk and open it on your Android phone.
-          files: android/app/build/outputs/apk/debug/Clear.apk
+          name: Breavo build ${{ github.run_number }}
+          body: Download Breavo.apk and open it on your Android phone.
+          files: android/app/build/outputs/apk/debug/Breavo.apk
           make_latest: true

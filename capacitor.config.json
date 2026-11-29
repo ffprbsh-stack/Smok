@@ -1,6 +1,6 @@
 {
   "appId": "com.clear.smoketracker",
-  "appName": "Clear",
+  "appName": "Breavo",
   "webDir": "dist",
   "android": {
     "backgroundColor": "#F3F5F1"

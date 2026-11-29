@@ -1,35 +1,44 @@
-// Local, on-device storage.
-// On Android, data goes to the app's private SharedPreferences via @capacitor/preferences.
-// In a browser (development), it falls back to localStorage.
+// Offline-first, on-device storage.
+// Android: app-private SharedPreferences via @capacitor/preferences (included in Android Auto Backup).
+// Browser (dev): localStorage. Supports several user profiles on one phone.
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 
-const KEY = 'clear.data.v1';
+const KEY = 'breavo.root.v2';
+const OLD_KEY = 'clear.data.v1';
 const native = Capacitor.isNativePlatform();
 
-export function defaultData() {
+export function defaultData(name = '') {
   return {
-    version: 1,
+    version: 2,
     profile: {
-      onboarded: false,
-      name: '',
-      goal: 'cut',            // 'cut' | 'stop'
-      startDate: null,        // ISO date the plan starts / quit day
-      brand: 'shikhar-ice',
+      onboarded: false, name, goal: 'cut', startDate: null,
+      brand: 'shikhar-ice', customBrand: '', packSize: 20,
       prices: { 'surya-red': 350, 'surya-blue': 350, 'shikhar-ice': null, 'surya-24': null, 'khukri': null, 'other': null },
-      stickPrice: 20,
-      perDay: 10,
-      reasons: [],
-      why: '',
-      lang: 'en',
-      dark: false,
-      reminders: true,
-      reminderHour: 20
+      priceHistory: [], stickPrice: 20, perDay: 10, yearsSmoked: 5, wakeHour: 7,
+      currency: 'NPR', inflation: 8,
+      reasons: [], why: '', lang: 'en', dark: false,
+      reminders: true, reminderHour: 20, notifyLevel: 'normal', quietStart: 22, quietEnd: 7,
+      morningReport: true, riskAlerts: true, checkins: true,
+      privacy: false, lock: 'none', pinHash: null,
+      fontScale: 1, reduceMotion: false,
+      theme: null, avatar: 0,
+      homeCards: ['timer', 'stats', 'limit', 'forecast', 'challenge', 'recovery', 'garden'],
+      hiddenCards: [],
+      features: { coach: true, game: true, garden: true, social: true, journal: true },
+      compareItems: [['Plate of momo', 180], ['Dal bhat thali', 250], ['Cup of chiya', 30], ['Mobile data pack', 500], ['Cinema ticket', 400], ['Trip to Pokhara', 8000]],
+      emergency: [], partner: { name: '', phone: '' }
     },
-    logs: [],                 // { id, ts, type: 'smoke'|'craving', intensity, triggers[], mood, unit, qty, cost, note }
-    goal: { index: 0, customName: '', customPrice: 5000 },
-    chat: [],                 // { from: 'me'|'coach', text, ts }
-    lastShared: null
+    logs: [],        // { id, ts, type:'smoke'|'craving', intensity, triggers[], mood, place, unit, qty, cost, note, via }
+    journal: [],     // { date, energy, sleep, cough, breath, exercise, hr, note }
+    breathing: [],   // { ts, seconds }
+    goals: [{ name: 'New earbuds', price: 3500 }, { name: 'Trek to Poon Hill', price: 15000 }, { name: 'Dashain gifts for family', price: 10000 }],
+    goalIndex: 0, transferred: 0,
+    challengesDone: {},   // key -> ts
+    friendChallenges: [], // { title, days, target, start }
+    celebrated: [],       // money milestones already celebrated
+    chat: [], memory: [], // coach conversation + remembered facts
+    lastShared: null, lastOpen: Date.now(), errors: []
   };
 }
 
@@ -38,42 +47,46 @@ function merge(base, saved) {
   const out = { ...base, ...saved };
   out.profile = { ...base.profile, ...(saved.profile || {}) };
   out.profile.prices = { ...base.profile.prices, ...((saved.profile || {}).prices || {}) };
-  out.goal = { ...base.goal, ...(saved.goal || {}) };
-  out.logs = Array.isArray(saved.logs) ? saved.logs : [];
-  out.chat = Array.isArray(saved.chat) ? saved.chat : [];
+  out.profile.features = { ...base.profile.features, ...((saved.profile || {}).features || {}) };
+  for (const k of ['logs', 'journal', 'breathing', 'goals', 'friendChallenges', 'celebrated', 'chat', 'memory', 'errors'])
+    out[k] = Array.isArray(saved[k]) ? saved[k] : base[k];
+  // Older builds kept a single goal object.
+  if (saved.goal && typeof saved.goal === 'object' && !Array.isArray(saved.goals)) out.goalIndex = saved.goal.index || 0;
   return out;
 }
 
-export async function load() {
+async function getRaw(key) {
+  return native ? (await Preferences.get({ key })).value : window.localStorage.getItem(key);
+}
+async function setRaw(key, value) {
+  if (native) await Preferences.set({ key, value }); else window.localStorage.setItem(key, value);
+}
+
+export async function loadRoot() {
   try {
-    let raw;
-    if (native) raw = (await Preferences.get({ key: KEY })).value;
-    else raw = window.localStorage.getItem(KEY);
-    return merge(defaultData(), raw ? JSON.parse(raw) : null);
+    const raw = await getRaw(KEY);
+    if (raw) {
+      const root = JSON.parse(raw);
+      for (const id of Object.keys(root.profiles)) root.profiles[id] = merge(defaultData(), root.profiles[id]);
+      return root;
+    }
+    // Migrate from the earlier "Clear" build.
+    const old = await getRaw(OLD_KEY);
+    const first = merge(defaultData(), old ? JSON.parse(old) : null);
+    return { v: 2, active: 'p1', profiles: { p1: first } };
   } catch (e) {
     console.warn('Could not read saved data', e);
-    return defaultData();
+    return { v: 2, active: 'p1', profiles: { p1: defaultData() } };
   }
 }
 
 let pending = null;
-export function save(data) {
-  // Debounce writes so rapid taps don't hammer storage.
-  clearTimeout(pending);
-  pending = setTimeout(() => saveNow(data), 150);
+export function save(root) { clearTimeout(pending); pending = setTimeout(() => saveNow(root), 150); }
+export async function saveNow(root) {
+  try { await setRaw(KEY, JSON.stringify(root)); } catch (e) { console.warn('Could not save data', e); }
 }
-
-export async function saveNow(data) {
-  const raw = JSON.stringify(data);
-  try {
-    if (native) await Preferences.set({ key: KEY, value: raw });
-    else window.localStorage.setItem(KEY, raw);
-  } catch (e) {
-    console.warn('Could not save data', e);
-  }
+export async function wipeAll() {
+  if (native) { await Preferences.remove({ key: KEY }); await Preferences.remove({ key: OLD_KEY }); }
+  else { window.localStorage.removeItem(KEY); window.localStorage.removeItem(OLD_KEY); }
 }
-
-export async function wipe() {
-  if (native) await Preferences.remove({ key: KEY });
-  else window.localStorage.removeItem(KEY);
-}
+export const mergeData = (d) => merge(defaultData(), d);
