@@ -1,13 +1,10 @@
 import * as L from '../logic.js';
-import { S, A, render, persist, persistNow, tap, register, onInput, toast, go, back, tabs, M, priv, isDark } from '../app.js';
-import { recommendations } from '../coach.js';
+import { S, A, render, persist, persistNow, tap, register, onInput, toast, go, back, tabs, M, priv } from '../app.js';
 import { esc, ic, fmtDur, fmtSub, fmtLeft, svgPath } from '../ui.js';
 import { t, getLang, num } from '../i18n.js';
 import { now as notifyNow, schedule } from '../notify.js';
 
 const d = () => S.data; const p = () => S.data.profile;
-
-export function fmtClock(ms) { const x = L.splitDuration(ms); const p2 = (v) => String(v).padStart(2, '0'); return (x.d ? x.d + 'd ' : '') + p2(x.h) + ':' + p2(x.m) + ':' + p2(x.s); }
 
 export function gardenSvg(g, w = 320, h = 120) {
   const cols = 8, rows = Math.ceil(Math.max(g.plants + 1, 8) / cols);
@@ -34,46 +31,30 @@ function home() {
   const dayN = Math.floor(st.days) + 1;
   const alert = pr.riskAlerts ? L.riskAlert(data, now) : null;
   const cards = {
-    timer: () => { const best = L.bests(data, now).longest;
-      return `<section class="card col" style="gap:10px">
-      <div class="between" style="align-items:flex-start"><div class="col" style="gap:2px"><span class="small">${t('smokeFreeFor')}</span><span class="clock" data-live="clock">${fmtClock(st.freeMs)}</span></div>
-        <span class="goodpill">Best: ${fmtDur(Math.max(best, st.freeMs))}</span></div>
-      <div class="bar" style="height:6px"><i style="width:${Math.round(ms.progress * 100)}%"></i></div>
-      <div class="between small" style="font-weight:500"><span>${Math.round(ms.progress * 100)}% to ${ms.label}</span><span>${ms.leftMs > 0 ? 'ETA ' + new Date(now + ms.leftMs).toLocaleString([], { weekday: ms.leftMs > 20 * L.HOUR ? 'short' : undefined, hour: 'numeric', minute: '2-digit' }) : 'Reached!'}</span></div>
-      <div class="grid2" style="gap:8px"><button class="btn-sm" style="height:44px;background:var(--accent);color:#fff" data-a="go" data-v="sos">${ic('sos', 16)} Craving SOS</button><button class="btn-sm" style="height:44px;background:var(--heroChip);color:var(--ink)" data-a="startDelay">${ic('timer', 16)} Delay 10 min</button></div>
-    </section>`; },
-    stats: () => { const w7 = L.smokedBetween(data, now - 7 * L.DAY, now + 1) / 7; const wc = L.weekCompare(data, now);
-      const succ = st.urges ? Math.round((st.beaten / st.urges) * 100) : null; const cons = L.consistency(data, 14, now);
-      const prevB = wc.prev.beaten, prevS = wc.prev.smoked; const prevSucc = prevB + prevS ? Math.round((prevB / (prevB + prevS)) * 100) : null; const curSucc = wc.cur.beaten + wc.cur.smoked ? Math.round((wc.cur.beaten / (wc.cur.beaten + wc.cur.smoked)) * 100) : null;
-      const todaySaved = Math.max(0, Math.round((pr.perDay * Math.min(1, (now - L.dayStart(now)) / L.DAY) - L.smokedOn(data, now)) * L.costPerCig(pr)));
-      const k = (route, lab, val, delta, good) => `<button class="kpi" data-a="go" data-v="${route}"><span class="lab">${lab}</span><span class="between" style="align-items:baseline"><span class="val">${val}</span>${delta ? `<span class="delta ${good ? 'good' : 'bad'}">${delta}</span>` : ''}</span></button>`;
-      return `<div class="grid2" style="gap:8px">
-        ${k('insights', 'Cigarettes / day', priv() ? '•••' : w7.toFixed(1), st.reduction ? (st.reduction > 0 ? '▼ ' : '▲ ') + Math.abs(st.reduction) + '%' : '', st.reduction >= 0)}
-        ${k('money', t('moneySaved'), M(st.saved), todaySaved && !priv() ? '+' + L.money(todaySaved) : '', true)}
-        ${k('insights', 'Craving success', succ === null ? '—' : succ + '%', curSucc !== null && prevSucc !== null && curSucc !== prevSucc ? (curSucc > prevSucc ? '▲ ' : '▼ ') + Math.abs(curSucc - prevSucc) + ' pts' : '', curSucc >= prevSucc)}
-        ${k('plan', 'Consistency', cons === null ? '—' : cons + '%', '', true)}
-      </div>`; },
+    timer: () => `<section class="hero" style="display:flex;flex-direction:column;align-items:center;gap:10px">
+      <span class="eyebrow">${t('smokeFreeFor')}</span>
+      <div class="ring"><svg width="176" height="176" viewBox="0 0 176 176" aria-hidden="true"><circle cx="88" cy="88" r="78" fill="none" stroke="#2A3830" stroke-width="10"/>
+        <circle cx="88" cy="88" r="78" fill="none" stroke="var(--ring)" stroke-width="10" stroke-linecap="round" stroke-dasharray="490" stroke-dashoffset="${490 - 490 * ms.progress}" transform="rotate(-90 88 88)" class="ringarc"/></svg>
+        <div class="center"><span class="time" data-live="dur">${fmtDur(st.freeMs)}</span><span class="muted" style="font-size:13px" data-live="sub">${fmtSub(st.freeMs)}</span></div></div>
+      <span class="chip-dark"><span class="dot"></span>${t('nextMilestone', { label: ms.label, left: fmtLeft(ms.leftMs) })}</span>
+      <div class="row" style="gap:8px"><button class="btn-sm" style="background:#fff;color:#15201A" data-a="go" data-v="sos">${ic('sos', 16)} Craving SOS</button><button class="btn-sm" style="background:var(--heroChip);color:#fff" data-a="startDelay">${ic('timer', 16)} Delay 10 min</button></div>
+    </section>`,
+    stats: () => `<div class="grid3">
+      <button class="card" data-a="go" data-v="money" style="border:none;text-align:left;padding:12px 14px"><div class="big">${M(st.saved)}</div><div class="small" style="font-weight:500">${t('moneySaved')}</div></button>
+      <div class="card" style="padding:12px 14px"><div class="big">${priv() ? '•••' : num(st.notSmoked)}</div><div class="small" style="font-weight:500">${t('notSmoked')}</div></div>
+      <div class="card" style="padding:12px 14px"><div class="big">${num(st.beaten)} / ${num(st.urges)}</div><div class="small" style="font-weight:500">${t('cravingsBeaten')}</div></div></div>`,
     limit: () => { if (pr.goal !== 'cut') return ''; const lim = L.dailyLimit(data, now), today = L.smokedOn(data, now), eased = L.struggle(data, now) >= 3;
       return `<button class="card" data-a="go" data-v="plan" style="border:none;text-align:left;padding:12px 16px;width:100%"><div class="between"><span style="font-size:14px;font-weight:700">${t('todayLimit', { n: num(today), limit: num(lim) })}</span><span class="small">${today > lim ? t('overLimit') : t('onTrack')}</span></div>
       <div class="bar" style="margin-top:8px"><i style="width:${lim ? Math.min(100, (today / lim) * 100) : today ? 100 : 0}%;background:${today > lim ? 'var(--warn)' : 'var(--accent)'}"></i></div>${eased ? '<span class="small" style="display:block;margin-top:6px;font-weight:500">Target eased a little after a hard week.</span>' : ''}</button>`; },
     forecast: () => {
-      const fc = L.forecast(data, now); const pat = L.patterns(data);
-      const rows = [];
-      if (alert) rows.push(['RISK', 'var(--warn)', esc(alert.text), 'startDelay', 'Start a delay']);
-      if (fc) { const why = fc.trigger ? (getLang() === 'ne' ? ` (${fc.trigger})` : `, usually ${fc.trigger.toLowerCase()}`) : '';
-        const txt = fc.inMin === 0 ? t('forecastNow', { why }) : fc.inMin <= 120 ? t('forecastSoon', { min: num(fc.inMin), why }) : t('forecastLater', { hour: L.fmtHour(fc.hour), why });
-        rows.push(['RISK', 'var(--warn)', esc(txt) + (pat ? ` <b>${L.fmtHour(pat.window[0])}–${L.fmtHour(pat.window[1])}</b> holds ${pat.windowShare}% of cigarettes.` : ''), 'go:coach', t('makePlan')]); }
-      const tip = pr.features.coach ? recommendations(data)[0] : null;
-      if (tip) rows.push(['TIP', 'var(--accent)', esc(tip), '', '']);
-      if (!rows.length) rows.push(['TIP', 'var(--accent)', esc(t('insightEmpty')), '', '']);
-      return `<section class="card col" style="padding:4px 14px;gap:0">${rows.map(([tag, c, txt, act, lab], i) => `<div class="row" style="align-items:flex-start;gap:10px;padding:12px 0;${i ? 'border-top:1px solid var(--line)' : ''}"><span class="tagline" style="background:${c}">${tag}</span><div class="col grow" style="gap:8px"><span style="font-size:13px;line-height:1.45">${txt}</span>${act ? `<button class="chiplink" style="align-self:flex-start;padding:0;min-height:24px" ${act.startsWith('go:') ? `data-a="go" data-v="${act.slice(3)}"` : `data-a="${act}"`}>${lab} →</button>` : ''}</div></div>`).join('')}</section>`;
+      if (alert) return `<section class="soft alertc ${alert.level}" role="alert"><div class="row" style="align-items:flex-start"><span class="badge-ico" style="background:var(--warn)">${ic('pulse', 18)}</span><div class="col"><span class="eyebrow" style="color:var(--warn)">Risk alert</span><span style="font-size:14px;line-height:1.45;font-weight:600">${esc(alert.text)}</span></div></div><button class="btn-sm" style="align-self:flex-end" data-a="startDelay">Start a delay</button></section>`;
+      const fc = L.forecast(data, now);
+      const why = fc && fc.trigger ? (getLang() === 'ne' ? ` (${fc.trigger})` : `, usually ${fc.trigger.toLowerCase()}`) : '';
+      const txt = !fc ? t('insightEmpty') : fc.inMin === 0 ? t('forecastNow', { why }) : fc.inMin <= 120 ? t('forecastSoon', { min: num(fc.inMin), why }) : t('forecastLater', { hour: L.fmtHour(fc.hour), why });
+      return `<section class="soft" style="display:flex;flex-direction:column;gap:10px"><div class="row" style="align-items:flex-start"><span class="badge-ico">${ic(fc ? 'clock' : 'spark', 18)}</span>
+        <div class="col"><span class="eyebrow">${fc ? t('forecast') : t('insight')}</span><span style="font-size:14px;line-height:1.45;font-weight:600">${esc(txt)}</span></div></div>
+        ${fc ? `<button class="btn-sm" style="align-self:flex-end" data-a="go" data-v="coach">${t('makePlan')}</button>` : ''}</section>`;
     },
-    heatmap: () => { const g = L.heatmap(data); const max = Math.max(1, ...g.flat());
-      if (!L.smokes(data).length) return '';
-      const sc = (v) => (v <= 0 ? 'var(--track)' : `var(--accent);opacity:${(0.25 + (v / max) * 0.75).toFixed(2)}`);
-      return `<button class="card col" data-a="go" data-v="insights" style="gap:10px;text-align:left;width:100%"><div class="between" style="width:100%"><span class="h3" style="font-size:14px">Habit heatmap</span><span class="small">hour × day</span></div>
-        <div class="mini-heat" style="width:100%">${[1, 2, 3, 4, 5, 6, 0].map((d) => g[d].map((v) => `<i style="background:${sc(v)}"></i>`).join('')).join('')}</div>
-        <div class="between small" style="width:100%;font-size:11px"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span><span>11 pm</span></div></button>`; },
     challenge: () => { if (!pr.features.game) return ''; const c = L.challenges(data, now).daily; const x = L.xp(data, now);
       return `<section class="card col" style="gap:10px"><div class="between"><span class="h3">Today’s missions</span><button class="chiplink" data-a="go" data-v="rewards">Level ${x.level} · ${x.total} XP</button></div>
       ${c.map((m) => `<div class="mission ${m.done ? 'done' : ''}"><span class="tick">${m.done ? ic('check', 14, 3) : ''}</span><span class="grow">${esc(m.title)}</span>${m.done && !m.claimed ? `<button class="btn-sm" data-a="claim" data-v="${m.key}">+${m.xp} XP</button>` : m.claimed ? '<span class="small">Claimed</span>' : ''}</div>`).join('')}</section>`; },
@@ -88,7 +69,7 @@ function home() {
   return `<main class="screen with-nav">
     <div class="between"><div class="col" style="gap:2px"><span class="small" style="font-weight:500">${greet}${pr.name ? ', ' + esc(pr.name) : ''}</span>
       <h1 class="h2">${st.days < 1 && !L.smokes(data).length ? t('dayZero') : t('dayN', { n: num(dayN) })}</h1></div>
-      <div class="row" style="gap:6px"><button class="pill-btn" data-a="toggleLang" aria-label="Switch language" style="height:40px;padding:0 10px">${getLang() === 'ne' ? 'EN' : 'नेपाली'}</button><button class="icon-btn" style="width:40px;height:40px" data-a="toggleDark" aria-label="${isDark(pr) ? 'Switch to light mode' : 'Switch to dark mode'}">${ic(isDark(pr) ? 'sun' : 'moon', 18)}</button><button class="icon-btn" style="width:40px;height:40px" data-a="togglePrivacy" aria-label="${priv() ? 'Show numbers' : 'Hide numbers'}" aria-pressed="${priv()}">${ic('eye', 18)}</button></div></div>
+      <div class="row" style="gap:8px"><button class="pill-btn" data-a="toggleLang" aria-label="Switch language">${getLang() === 'ne' ? 'EN' : 'नेपाली'}</button><button class="icon-btn" data-a="togglePrivacy" aria-label="${priv() ? 'Show numbers' : 'Hide numbers'}" aria-pressed="${priv()}">${ic('eye', 18)}</button></div></div>
     ${recoveryMode(data, now) ? `<button class="card recov" data-a="go" data-v="slip"><b>Recovery mode is on</b><span class="small" style="font-weight:500">You slipped after a smoke-free stretch. Extra support for the next 48 hours. Your history is safe.</span></button>` : ''}
     ${order.map((k) => cards[k]()).join('')}
     <button class="chiplink" style="align-self:center" data-a="go" data-v="dashboard">Customize dashboard</button>
@@ -154,7 +135,7 @@ function slip() {
       <div class="col" style="gap:2px"><b style="font-size:18px">${M(st.saved)}</b><span class="small" style="font-weight:500">still saved</span></div>
       <div class="col" style="gap:2px"><b style="font-size:18px">${st.reduction >= 0 ? '−' : '+'}${Math.abs(st.reduction)}%</b><span class="small" style="font-weight:500">vs. when you started</span></div></div></section>
     <div class="col" style="gap:10px"><span class="h3">What happened?</span><div class="wrap">${Object.keys(SLIP).map((c) => `<button class="chip ${S.ui.slipCause === c ? 'on' : ''}" data-a="slipCause" data-v="${c}">${c}</button>`).join('')}</div></div>
-    <section class="hero row" style="align-items:flex-start;border-radius:22px;padding:16px"><span class="badge-ico" style="background:var(--accent);color:#fff">${ic('spark', 18)}</span><div class="col"><span class="eyebrow">Next time</span><span style="font-size:14px;line-height:1.45">${SLIP[S.ui.slipCause]}</span></div></section>
+    <section class="hero row" style="align-items:flex-start;border-radius:22px;padding:16px"><span class="badge-ico" style="background:var(--ring);color:#15201A">${ic('spark', 18)}</span><div class="col"><span class="eyebrow">Next time</span><span style="font-size:14px;line-height:1.45">${SLIP[S.ui.slipCause]}</span></div></section>
     <span class="small" style="font-weight:500">Beat a craving within 24 hours to earn the Comeback badge.</span>
     <div class="col mt-auto" style="gap:10px"><button class="btn" data-a="logSlip">Log it and keep going</button><button class="btn ghost" data-a="go" data-v="coach">Talk it through with your coach</button></div>
   </main>`;
@@ -172,7 +153,7 @@ function sos() {
       <div class="orb-wrap big"><div class="bg"></div><div class="orb" style="width:${step[2] * 1.4}px;height:${step[2] * 1.4}px"></div><span>${s.step === 0 ? step[1] : num(s.count)}</span></div>
       <span style="font-size:22px;font-weight:800;color:#fff">${t(step[0])}</span>
       <span class="muted" style="font-size:13px;text-align:center;max-width:280px">${t('sosText')}${s.timer ? ` Craving countdown: <b data-live="sosleft">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</b>` : ''}</span>
-      <button class="btn-sm" style="background:var(--accent);color:#fff;height:48px;padding:0 24px" data-a="sos">${s.timer ? t('stop') : t('start')}</button>
+      <button class="btn-sm" style="background:#fff;color:#15201A;height:48px;padding:0 24px" data-a="sos">${s.timer ? t('stop') : t('start')}</button>
     </div>
     ${pr.why ? `<div class="bubble reason" style="max-width:100%;align-self:stretch"><div class="eyebrow" style="margin-bottom:4px">Your reason</div><b>“${esc(pr.why)}”</b></div>` : ''}
     <div class="grid2"><button class="btn ghost" data-a="startDelay">${ic('timer', 18)} Delay 10 min</button><button class="btn ghost" data-a="distract">${ic('spark', 18)} Distract me</button></div>
@@ -201,7 +182,7 @@ function delay() {
     ${'<div class="row"><button class="icon-btn" data-a="delayQuit" aria-label="Close">' + ic('close', 18, 2) + '</button><h1 class="h2 grow" style="font-size:20px">Delay challenge</h1></div>'}
     <div class="hero col" style="align-items:center;gap:10px;padding:30px 20px"><span class="eyebrow">${done ? 'You did it' : 'Wait before you smoke'}</span>
       <span style="font-size:64px;font-weight:800;letter-spacing:-2px" data-live="delay">${m}:${String(s).padStart(2, '0')}</span>
-      <div class="bar" style="width:80%;background:var(--track)"><i style="width:${100 - (left / 600000) * 100}%;background:var(--ring);animation:none"></i></div>
+      <div class="bar" style="width:80%;background:#2A3830"><i style="width:${100 - (left / 600000) * 100}%;background:var(--ring);animation:none"></i></div>
       <span class="muted" style="font-size:13px;text-align:center">${done ? 'The urge usually fades by now. Log the win, or take another 10.' : 'Most cravings pass in under 10 minutes. Drink water and keep your hands busy.'}</span></div>
     ${done ? '<button class="btn" data-a="delayWin">I didn’t smoke. Log the win (+25 XP)</button><button class="btn ghost" data-a="startDelay">Another 10 minutes</button>' : '<button class="btn ghost" data-a="go" data-v="sos">Breathe with me</button>'}
     <button class="btn ghost" data-a="delaySmoke">I smoked anyway</button>
@@ -212,7 +193,6 @@ register({
   views: { home, log, slip, sos, delay },
   actions: {
     toggleLang() { p().lang = getLang() === 'ne' ? 'en' : 'ne'; persist(); render(); },
-    toggleDark() { const p0 = p(); p0.darkMode = isDark(p0) ? 'light' : 'dark'; p0.dark = p0.darkMode === 'dark'; persist(); render(); },
     togglePrivacy() { p().privacy = !p().privacy; persist(); render(); },
     openLog() { S.ui.draft = newDraft(); go('log'); },
     draftType(v) { S.ui.draft.type = v; render(); },
@@ -242,5 +222,6 @@ onInput('note', (v) => { if (S.ui.draft) S.ui.draft.note = v.slice(0, 200); });
 // Live clock on Home.
 setInterval(() => {
   if (!S.root || S.ui.route !== 'home' || !S.data.profile.onboarded) return;
-  const ms = L.stats(S.data).freeMs; const c = document.querySelector('[data-live=clock]'); if (c) c.textContent = fmtClock(ms);
+  const ms = L.stats(S.data).freeMs; const a = document.querySelector('[data-live=dur]'), b = document.querySelector('[data-live=sub]');
+  if (a) a.textContent = fmtDur(ms); if (b) b.textContent = fmtSub(ms);
 }, 1000);

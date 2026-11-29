@@ -11,7 +11,7 @@ function heatmapHtml(g) {
   const rows = [1, 2, 3, 4, 5, 6, 0];
   return `<div class="heat" role="img" aria-label="Smoking heatmap by weekday and hour">
     <div class="heat-row"><span></span>${Array.from({ length: 24 }, (_, h) => `<i class="hl">${h % 6 === 0 ? h : ''}</i>`).join('')}</div>
-    ${rows.map((r) => `<div class="heat-row"><span>${L.WEEKDAYS[r][0]}${L.WEEKDAYS[r][1]}</span>${g[r].map((v) => `<i style="background:${v ? `var(--accent);opacity:${(0.25 + (v / max) * 0.75).toFixed(2)}` : 'var(--track)'}"></i>`).join('')}</div>`).join('')}</div>`;
+    ${rows.map((r) => `<div class="heat-row"><span>${L.WEEKDAYS[r][0]}${L.WEEKDAYS[r][1]}</span>${g[r].map((v) => `<i style="background:${v ? `rgba(201,97,61,${(0.18 + (v / max) * 0.82).toFixed(2)})` : 'var(--track)'}"></i>`).join('')}</div>`).join('')}</div>`;
 }
 
 function insights() {

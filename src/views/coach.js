@@ -20,7 +20,7 @@ function coach() {
       <div class="orb-wrap"><div class="bg"></div><div class="orb" style="width:${step[2]}px;height:${step[2]}px"></div><span>${s.step === 0 ? step[1] : num(s.count)}</span></div>
       <div class="col" style="gap:8px"><span class="eyebrow">${t('cravingSos')}</span><span style="font-size:18px;font-weight:800">${t(step[0])}</span>
         <span class="muted" style="font-size:12px;line-height:1.4">${t('sosText')}</span>
-        <button class="btn-sm" style="align-self:flex-start;background:var(--accent);color:#fff;height:44px" data-a="sos">${s.timer ? t('stop') : t('start')}</button></div>
+        <button class="btn-sm" style="align-self:flex-start;background:#fff;color:#15201A;height:44px" data-a="sos">${s.timer ? t('stop') : t('start')}</button></div>
     </section>
     <div class="chat">
       ${pr.why ? `<div class="bubble reason"><div class="eyebrow" style="margin-bottom:4px">Your reason</div><b>“${esc(pr.why)}”</b></div>` : ''}

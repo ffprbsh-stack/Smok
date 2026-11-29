@@ -32,26 +32,20 @@ export function back() { S.ui.route = S.ui.history.pop() || 'home'; window.scrol
 export const priv = () => !!S.data.profile.privacy;
 export const M = (n) => L.money(n, priv());
 
-export function isDark(p) {
-  const m = p.darkMode || (p.dark ? 'dark' : 'light');
-  return m === 'system' ? !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) : m === 'dark';
-}
 export function applyTheme() {
   const p = S.data.profile; const root = document.documentElement;
-  const dark = isDark(p);
-  let th = p.theme === 'brand' ? L.brandOf(p.brand) : L.THEMES.find((x) => x.id === (p.theme || null) && x.color);
-  if (!th) th = L.THEMES[0];
-  root.classList.toggle('dark', dark);
+  const th = L.THEMES.find((x) => x.id && x.id === p.theme);
+  const b = th || L.brandOf(p.brand);
+  root.classList.toggle('dark', !!p.dark);
   root.classList.toggle('calm', !!p.reduceMotion);
-  const acc = dark ? th.dark || th.ring : th.solid;
-  root.style.setProperty('--accent', acc);
-  root.style.setProperty('--ring', dark ? th.dark || th.ring : th.solid);
-  root.style.setProperty('--brand', th.color);
+  root.style.setProperty('--ring', b.ring);
+  root.style.setProperty('--brand', !th && p.brand === 'other' ? '#1E6B57' : b.color);
+  if (!p.dark) root.style.setProperty('--accent', b.solid); else root.style.removeProperty('--accent');
   root.style.fontSize = Math.round(16 * (p.fontScale || 1)) + 'px';
-  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = dark ? '#0B0D12' : '#F7F8FA';
+  root.style.setProperty('--fs', p.fontScale || 1);
+  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = p.dark ? '#0F1512' : '#F3F5F1';
   setLang(p.lang); L.setCurrency(p.currency);
 }
-if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (S.root && S.data.profile.darkMode === 'system') render(); });
 
 export function tabs(active) {
   const b = (r, icon, label) => `<button class="${active === r ? 'on' : ''}" data-a="tab" data-v="${r}" aria-current="${active === r ? 'page' : 'false'}">${ic(icon, 22)}${label}</button>`;
