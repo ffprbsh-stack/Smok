@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -32,8 +35,18 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Clear.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: clear-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish APK as a release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Clear build ${{ github.run_number }}
+          body: Debug APK. Download Clear.apk and open it on your Android phone.
+          files: android/app/build/outputs/apk/debug/Clear.apk
+          make_latest: true
