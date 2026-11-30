@@ -31,6 +31,7 @@ function me() {
       ${pr.features.social ? tile('support', 'users', 'Support', 'Partner, family, help') : ''}
       ${tile('history', 'clock', 'History', 'Edit or delete entries')}
       ${tile('plans', 'check', 'Coping plans', (d().plans || []).length + ' if-then plans')}
+      ${tile('games', 'game', 'Games', '12 quick games for cravings')}
       ${tile('surf', 'wave', 'Urge surfing', 'Guided 3-minute exercise')}
       ${tile('treatment', 'heart', 'Treatment & NRT', 'Medicines, counselling, help')}
       ${tile('ftnd', 'pulse', 'Dependence test', pr.ftnd !== null && pr.ftnd !== undefined ? 'Score ' + pr.ftnd + '/10 · ' + L.ftndLevel(pr.ftnd).label : 'Fagerström, 6 questions')}
@@ -134,7 +135,7 @@ function settings() {
       <div class="item"><span class="small" style="font-weight:500">Multi-device sync & cloud account</span><span class="tag">Coming soon</span></div>
     </div>
     <h2 class="h3 sec">About</h2>
-    <div class="list"><div class="item"><span class="small" style="font-weight:500">Breavo 2.5 · Offline-first. No ads, no tracking, no analytics. Your data never leaves this phone unless you export it.</span></div>
+    <div class="list"><div class="item"><span class="small" style="font-weight:500">Breavo 2.6 · Offline-first. No ads, no tracking, no analytics. Your data never leaves this phone unless you export it.</span></div>
       <details class="item" style="display:block;padding:12px 0"><summary style="font-weight:700">Privacy policy</summary><div class="small" style="font-weight:500;line-height:1.5;margin-top:8px">Everything you enter is stored only on this phone, in Breavo's private storage. There are no accounts, servers, ads, analytics or tracking, and no location access. The microphone is used only when you tap it, and fingerprint unlock is handled by Android. Android's own backup may copy app data to your Google account. You can export or delete all data here at any time. Health milestones are general guidance, not medical advice.</div></details>
       <button class="item" data-a="go" data-v="plus">Breavo Plus <span class="tag" style="${isPlus() ? 'background:var(--soft);color:var(--accent)' : ''}">${(() => { const st = PL.status(S.root); return st.kind === 'license' ? 'Active' : st.kind === 'trial' ? 'Trial' : 'Free'; })()}</span></button>
       <button class="item" data-a="exportErrors">Diagnostics: ${(d().errors || []).length} error(s) logged ${ic('download', 18)}</button>

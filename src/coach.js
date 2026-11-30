@@ -110,7 +110,7 @@ export function encouragement(data) {
   return 'Every craving you log teaches me something. You are not starting from zero.';
 }
 
-const DISTRACT = ['Name 5 things you can see, 4 you can hear, 3 you can touch.', 'Drink a full glass of cold water, slowly.', 'Walk to the end of the street and back.', 'Text a friend something kind.', 'Chew a clove (laung) or some saunf.', 'Do 15 squats right now.', 'Wash your face with cold water.', 'Brush your teeth. Cigarettes taste bad after.'];
+const DISTRACT = ['Name 5 things you can see, 4 you can hear, 3 you can touch.', 'Drink a full glass of cold water, slowly.', 'Walk to the end of the street and back.', 'Text a friend something kind.', 'Chew a clove (laung) or some saunf.', 'Do 15 squats right now.', 'Wash your face with cold water.', 'Brush your teeth. Cigarettes taste bad after.', 'Play a quick game: tap “Play a game” below, or open More → Games.'];
 
 export function reply(text, data) {
   const t = text.toLowerCase(); const st = L.stats(data); const top = L.triggerCounts(data)[0];

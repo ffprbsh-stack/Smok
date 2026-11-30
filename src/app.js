@@ -19,8 +19,10 @@ export const S = {
 export const views = {};
 export const A = {};
 // Each action name must be unique across screens; a clash would silently replace a handler.
+export const mounts = {}; // route -> fn(el) returning cleanup; runs after each render of that route
 export function register(mod) {
   Object.assign(views, mod.views || {});
+  Object.assign(mounts, mod.mounts || {});
   for (const [k, fn] of Object.entries(mod.actions || {})) {
     if (A[k]) console.error(`[breavo] duplicate action "${k}"; keeping the first one`);
     else A[k] = fn;
@@ -104,7 +106,10 @@ export function render() {
   } catch (err) { logError(err); html = errorScreen(err); }
   const el = $app(); const focused = document.activeElement && document.activeElement.id;
   let caret = null; try { caret = focused && document.activeElement.selectionStart; } catch (e) {}
+  if (render.cleanup) { try { render.cleanup(); } catch (e) { logError(e); } render.cleanup = null; }
   el.innerHTML = html;
+  const mnt = d.profile.onboarded && !(d.profile.lock !== 'none' && !S.ui.unlocked) && mounts[S.ui.route];
+  if (mnt) { try { render.cleanup = mnt(el) || null; } catch (e) { logError(e); } }
   const key = (d.profile.onboarded ? S.ui.route : 'onb' + S.ui.onb) + (S.ui.unlocked ? '' : 'L');
   if (key !== render.last) {
     const m = el.querySelector('main');

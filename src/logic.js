@@ -418,7 +418,8 @@ export function xp(data, now = Date.now()) {
     smokeFree: Math.min(2000, Math.floor(sum(runs(data, now).map((r) => r.ms)) / HOUR) * 2),
     challenges: Object.keys(data.challengesDone || {}).length * 50,
     journal: data.journal.length * 15, breathing: data.breathing.length * 10,
-    reduction: Math.max(0, st.notSmoked) * 3
+    reduction: Math.max(0, st.notSmoked) * 3,
+    games: Math.min(500, ((data.games && data.games.plays) || 0) * 5)
   };
   for (const k of Object.keys(parts)) parts[k] = Math.max(0, parts[k] || 0);
   const total = sum(Object.values(parts));

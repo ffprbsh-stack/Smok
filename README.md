@@ -27,6 +27,10 @@ Breavo is an offline-first Android app built for Nepal and beyond. It supports S
 
 **Needs a server, marked "Coming soon" in the app:** anonymous community and discussion groups, quit-buddy matching, leaderboards, success stories, multi-device cloud sync, Health Connect and wearables, location-based alerts, subscriptions, remote config, crash and usage analytics, and a cloud LLM coach. All of these need accounts and a backend, so they are planned for a future update rather than faked.
 
+## New in 2.6
+
+- **Games** (More → Games, SOS, Delay, Coach): 12 offline distraction games — Snake, Blocks, 2048, Whack-a-Cig, Flappy Leaf, Breakout, Memory, Tic-tac-toe, Minesweeper, Simon, 15 Puzzle, Bubble Pop. Best scores saved, +5 XP per game, and a one-tap "craving gone? log the win".
+
 ## New in 2.5
 - **Clinical layer:** Fagerström nicotine-dependence test (onboarding and Plan), taper length set from the score (4–10 weeks), if-then coping plans per trigger (shown in Home, SOS, logs and notifications), guided urge surfing, treatment and nicotine-replacement guide.
 - **Effortless logging:** pack purchases and stock countdown, "from my pack" cigarettes not charged twice, buying patterns, Android home-screen widget (live timer + two buttons), buttons on notifications, `breavo://log/craving`, `breavo://log/smoke`, `breavo://sos` links.

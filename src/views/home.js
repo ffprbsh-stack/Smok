@@ -196,7 +196,7 @@ function sos() {
     </div>
     ${pr.why ? `<div class="bubble reason" style="max-width:100%;align-self:stretch"><div class="eyebrow" style="margin-bottom:4px">Your reason</div><b>“${esc(pr.why)}”</b></div>` : ''}
     <div class="grid2"><button class="btn ghost" data-a="startDelay">${ic('timer', 18)} Delay 10 min</button><button class="btn ghost" data-a="go" data-v="surf">${ic('wave', 18)} Urge surfing</button></div>
-    <button class="btn ghost" data-a="distract">${ic('spark', 18)} Distract me</button>
+    <div class="grid2"><button class="btn ghost" data-a="openGames">${ic('game', 18)} Play a game</button><button class="btn ghost" data-a="distract">${ic('spark', 18)} Distract me</button></div>
     ${(() => { const tops = L.triggerCounts(d()).slice(0, 3).map((x) => x.name).filter((tr) => L.planFor(d(), tr)); return tops.length ? `<div class="col" style="gap:8px">${tops.map((tr) => planLine(d(), tr)).join('')}</div>` : ''; })()}
     <div class="list">${contacts.map((c) => `<a class="item" href="tel:${esc(c.phone)}">${ic('phone', 18)} Call ${esc(c.name)}<span class="small">${esc(c.phone)}</span></a>`).join('')}
       <a class="item" href="tel:1132">${ic('phone', 18)} Nepal quit-tobacco hotline<span class="small">1132</span></a>
@@ -225,7 +225,7 @@ function delay() {
       <span style="font-size:64px;font-weight:800;letter-spacing:-2px" data-live="delay">${m}:${String(s).padStart(2, '0')}</span>
       <div class="bar" style="width:80%;background:#2A3830"><i style="width:${100 - (left / 600000) * 100}%;background:var(--ring);animation:none"></i></div>
       <span class="muted" style="font-size:13px;text-align:center">${done ? 'The urge usually fades by now. Log the win, or take another 10.' : 'Most cravings pass in under 10 minutes. Drink water and keep your hands busy.'}</span></div>
-    ${done ? '<button class="btn" data-a="delayWin">I didn’t smoke. Log the win (+25 XP)</button><button class="btn ghost" data-a="startDelay">Another 10 minutes</button>' : '<button class="btn ghost" data-a="go" data-v="sos">Breathe with me</button>'}
+    ${done ? '<button class="btn" data-a="delayWin">I didn’t smoke. Log the win (+25 XP)</button><button class="btn ghost" data-a="startDelay">Another 10 minutes</button>' : '<button class="btn ghost" data-a="go" data-v="sos">Breathe with me</button><button class="btn ghost" data-a="go" data-v="games">Play a game while you wait</button>'}
     <button class="btn ghost" data-a="delaySmoke">I smoked anyway</button>
   </main>`;
 }

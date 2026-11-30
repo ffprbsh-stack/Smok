@@ -41,6 +41,7 @@ export function defaultData(name = '') {
     chat: [], memory: [], // coach conversation + remembered facts
     plans: [],            // { trigger, then } if-then coping plans
     outcomes: [],         // { week, ts, smokedLast7, perDay }
+    games: { best: {}, plays: 0, wins: 0 }, // distraction games
     lastShared: null, lastOpen: Date.now(), errors: []
   };
 }
@@ -53,6 +54,7 @@ function merge(base, saved) {
   out.profile.features = { ...base.profile.features, ...((saved.profile || {}).features || {}) };
   for (const k of ['logs', 'journal', 'breathing', 'goals', 'friendChallenges', 'celebrated', 'chat', 'memory', 'errors', 'plans', 'outcomes'])
     out[k] = Array.isArray(saved[k]) ? saved[k] : base[k];
+  out.games = { best: {}, plays: 0, wins: 0, ...(saved.games || {}) }; out.games.best = { ...((saved.games || {}).best || {}) };
   // Older builds kept a single goal object.
   if (saved.goal && typeof saved.goal === 'object' && !Array.isArray(saved.goals)) out.goalIndex = saved.goal.index || 0;
   return out;
