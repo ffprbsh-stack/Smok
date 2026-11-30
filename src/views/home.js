@@ -85,6 +85,10 @@ function home() {
     <div class="between"><div class="col" style="gap:2px"><span class="small" style="font-weight:500">${greet}${pr.name ? ', ' + esc(pr.name) : ''}</span>
       <h1 class="h2">${st.days < 1 && !L.smokes(data).length ? t('dayZero') : t('dayN', { n: num(dayN) })}</h1></div>
       <div class="row" style="gap:8px"><button class="pill-btn" data-a="toggleLang" aria-label="Switch language">${getLang() === 'ne' ? 'EN' : 'नेपाली'}</button><button class="icon-btn" data-a="togglePrivacy" aria-label="${priv() ? 'Show numbers' : 'Hide numbers'}" aria-pressed="${priv()}">${ic('eye', 18)}</button></div></div>
+    ${(() => { const w = L.outcomeDue(data, now); if (!w) return ''; const avg7 = (L.smokedBetween(data, now - 7 * L.DAY, now + 1) / 7).toFixed(1);
+      return `<section class="card col outcome" style="gap:10px"><span class="eyebrow">Week ${w} check-in</span><b style="font-size:16px;line-height:1.4">Have you smoked at all in the last 7 days, even a puff?</b>
+        <span class="small" style="font-weight:500">Your honest answer helps measure what works. Your logs show about ${avg7} a day this week.</span>
+        <div class="grid2"><button class="btn-sm" style="height:44px" data-a="outcome" data-v="${w}:0">Not even a puff</button><button class="btn-sm" style="height:44px;background:var(--heroChip);color:var(--ink)" data-a="outcome" data-v="${w}:1">Yes, I smoked</button></div></section>`; })()}
     ${recoveryMode(data, now) ? `<button class="card recov" data-a="go" data-v="slip"><b>Recovery mode is on</b><span class="small" style="font-weight:500">You slipped after a smoke-free stretch. Extra support for the next 48 hours. Your history is safe.</span></button>` : ''}
     ${order.map((k) => cards[k]()).join('')}
     <div class="row" style="justify-content:center;gap:18px"><button class="chiplink" data-a="go" data-v="history">${ic('clock', 16)} History & undo</button><button class="chiplink" data-a="go" data-v="dashboard">Customize dashboard</button></div>
@@ -274,6 +278,9 @@ register({
     deleteDraft() { const id = S.ui.draft && S.ui.draft.editId; S.ui.draft = null; back(); if (id) A.undoLog(id); },
     draftWhen(v) { const m = Number(v); const dr = S.ui.draft; if (!m) { dr.ts = null; dr.whenMin = 0; } else { dr.ts = Date.now() - m * L.MIN; dr.whenMin = m; } S.ui.bump = 'when'; tap(); render(); },
     draftTime(v) { const dr = S.ui.draft; const ts = new Date(v).getTime(); if (!v || !isFinite(ts)) return; if (ts > Date.now()) { toast('That time is in the future. Using now.'); dr.ts = null; } else { dr.ts = ts; } dr.whenMin = 0; S.ui.bump = 'when'; render(); },
+    outcome(v) { const [w, smoked] = v.split(':').map(Number); const data = d(); const now = Date.now();
+      data.outcomes = (data.outcomes || []).filter((o) => o.week !== w).concat({ week: w, ts: now, abstinent7: !smoked, perDay: Math.round((L.smokedBetween(data, now - 7 * L.DAY, now + 1) / 7) * 10) / 10, baseline: data.profile.perDay });
+      persistNow(); render(); if (!smoked) celebrate('7 days smoke-free!'); toast(smoked ? 'Thanks for being honest. That’s how progress is measured.' : 'Amazing. Saved to your results.', 4000, { a: 'go', v: 'impact', label: 'See results' }); },
     ringCycle() { S.ui.ringMode = ((S.ui.ringMode || 0) + 1) % 3; S.ui.bump = 'ring'; tap(); render(); },
     quickClose() { closeQuick(); },
     quickFull() { closeQuick(); A.openLog(); },

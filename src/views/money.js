@@ -2,6 +2,7 @@ import * as L from '../logic.js';
 import { S, A, render, persist, register, toast, go, M } from '../app.js';
 import { esc, ic, header, bars, hbar, stat, fmtDur, sparkline } from '../ui.js';
 import { onInput } from '../app.js';
+import { isPlus, plusLock } from './plus.js';
 
 const d = () => S.data; const p = () => S.data.profile;
 
@@ -57,6 +58,7 @@ function goals() {
 }
 
 function simulator() {
+  if (!isPlus()) return `<main class="screen">${header('What-if simulator')}${plusLock('What-if simulator & digital twin', 'Try different plans and see the cigarettes and money you’d save, plus an hour-by-hour forecast of your day.')}</main>`;
   const pr = p(); const data = d();
   const s = S.ui.sim || (S.ui.sim = { perDay: pr.perDay, target: Math.max(0, Math.round(pr.perDay * 0.5)), start: 0, taper: 4, months: 12 });
   const r = L.simulate({ perDay: s.perDay, target: s.target, startInDays: s.start, taperWeeks: s.taper, cpc: L.costPerCig(pr), months: s.months, inflation: pr.inflation });
@@ -77,6 +79,24 @@ function simulator() {
   </main>`;
 }
 
+function impact() {
+  const data = d(); const pr = p(); const outs = data.outcomes || []; const st = L.stats(data); const now = Date.now();
+  const last7 = L.smokedBetween(data, now - 7 * L.DAY, now + 1) / 7;
+  const red = pr.perDay ? Math.round((1 - last7 / pr.perDay) * 100) : 0;
+  return `<main class="screen">${header('Your results')}
+    <section class="hero col" style="gap:10px;border-radius:24px"><span class="eyebrow">Since you started</span>
+      <div class="grid2" style="gap:12px"><div class="col"><span style="font-size:26px;font-weight:800">${pr.perDay} → ${last7.toFixed(1)}</span><span class="muted" style="font-size:12px">cigarettes a day (start → last 7 days)</span></div>
+      <div class="col"><span style="font-size:26px;font-weight:800">${red >= 0 ? '−' : '+'}${Math.abs(red)}%</span><span class="muted" style="font-size:12px">change in daily smoking</span></div>
+      <div class="col"><span style="font-size:26px;font-weight:800">${L.smokeFreeDays(data, now)}</span><span class="muted" style="font-size:12px">smoke-free days</span></div>
+      <div class="col"><span style="font-size:26px;font-weight:800">${M(st.saved)}</span><span class="muted" style="font-size:12px">saved</span></div></div></section>
+    <section class="card col" style="gap:4px;padding:8px 16px"><span class="h3" style="padding:8px 0">Check-ins</span>
+      ${L.OUTCOME_WEEKS.map((w) => { const o = outs.find((x) => x.week === w); const due = L.startTs(data) + w * 7 * L.DAY;
+        return `<div class="between" style="min-height:52px;border-top:1px solid var(--line)"><div class="col" style="gap:2px"><b>Week ${w}</b><span class="small" style="font-weight:500">${o ? new Date(o.ts).toLocaleDateString() : due > now ? 'Due ' + new Date(due).toLocaleDateString() : 'Due now, see Home'}</span></div>
+          ${o ? `<span class="tag" style="${o.abstinent7 ? 'background:var(--soft);color:var(--accent)' : ''}">${o.abstinent7 ? '7 days smoke-free' : o.perDay + ' a day'}</span>` : '<span class="tag">Pending</span>'}</div>`; }).join('')}</section>
+    <span class="small" style="font-weight:500">“Smoke-free for the past 7 days” is the standard way quit programmes measure success. Your answers stay on this phone.</span>
+  </main>`;
+}
+
 function passport() {
   const data = d(); const ps = L.passport(data); const st = L.stats(data); const f = L.finance(data); const b = L.bests(data);
   return `<main class="screen">${header('Recovery passport')}
@@ -88,12 +108,12 @@ function passport() {
     <section class="card col" style="gap:10px"><span class="h3">Journey</span>
       <div class="timeline">${[{ t: ps.start, title: 'Started with Breavo', sub: p().goal === 'cut' ? 'Gradual reduction plan' : 'Quit-day plan' }, ...ps.attempts.map((a, i) => ({ t: a.from, title: a.current ? 'Current smoke-free run' : 'Smoke-free run ' + (i + 1), sub: fmtDur(a.ms) + (a.current ? ' and counting' : '') }))].slice(-12).map((x, i, arr) => `<div class="step"><div class="rail"><span class="node done">${ic('check', 12, 3.5)}</span>${i === arr.length - 1 ? '' : '<span class="line done"></span>'}</div><div class="body"><span class="small">${new Date(x.t).toDateString()}</span><b style="font-size:14px">${esc(x.title)}</b><span class="small" style="font-weight:500">${esc(x.sub)}</span></div></div>`).join('')}</div></section>
     <section class="card col" style="gap:10px"><span class="h3">Achievements (${ps.badges.length})</span><div class="wrap">${ps.badges.map((x) => `<span class="badge got">${esc(x.name)}</span>`).join('') || '<span class="sub">Your first badge is one log away.</span>'}</div></section>
-    <button class="btn ghost" data-a="go" data-v="share">${ic('share', 18)} Share a milestone</button>
+    <div class="grid2"><button class="btn ghost" data-a="go" data-v="impact">${ic('chart', 18)} Your results</button><button class="btn ghost" data-a="go" data-v="share">${ic('share', 18)} Share</button></div>
   </main>`;
 }
 
 register({
-  views: { money, goals, simulator, passport },
+  views: { money, goals, simulator, passport, impact },
   actions: {
     infl(v) { p().inflation = Math.max(0, Math.min(30, p().inflation + Number(v))); persist(); render(); },
     updatePrice() { const n = parseInt((document.getElementById('newprice').value || '').replace(/\D/g, ''), 10); if (!n) return toast('Enter a price'); const pr = p(); pr.prices[pr.brand] = n; pr.priceHistory.push({ ts: Date.now(), brand: pr.brand, price: n }); persist(); render(); toast('Price updated'); },

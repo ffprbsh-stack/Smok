@@ -3,6 +3,7 @@ import { S, A, render, persist, register, toast, go, M, native } from '../app.js
 import { esc, ic, header, fmtDur, svgPath, soon } from '../ui.js';
 import { gardenSvg } from './home.js';
 import { Share } from '@capacitor/share';
+import { isPlus, needPlus } from './plus.js';
 
 const d = () => S.data; const p = () => S.data.profile;
 
@@ -21,7 +22,7 @@ function rewards() {
       <div class="grid2" style="gap:10px"><div class="col"><b>${fmtDur(best.longest)}</b><span class="small" style="font-weight:500">longest smoke-free run</span></div><div class="col"><b>${best.lowest ?? '—'}</b><span class="small" style="font-weight:500">fewest cigarettes in a day</span></div>
       <div class="col"><b>${best.mostBeaten}</b><span class="small" style="font-weight:500">most cravings beaten in a day</span></div><div class="col"><b>${best.freeDays}</b><span class="small" style="font-weight:500">smoke-free days</span></div></div></section>
     ${groups.map((gr) => `<section class="card col" style="gap:8px"><span class="h3">${gr}</span><div class="wrap">${b.filter((y) => y.group === gr).map((y) => `<span class="badge ${y.got ? 'got' : ''}">${y.got ? '★ ' : ''}${esc(y.name)}</span>`).join('')}</div></section>`).join('')}
-    <section class="card col" style="gap:10px"><span class="h3">Themes</span><div class="wrap">${L.THEMES.map((th) => { const ok = x.level >= th.level; const on = (p().theme || null) === th.id;
+    <section class="card col" style="gap:10px"><span class="h3">Themes</span><div class="wrap">${L.THEMES.map((th) => { const ok = x.level >= th.level || (isPlus() && th.id); const on = (p().theme || null) === th.id;
       return `<button class="chip ${on ? 'on' : ''}" ${ok ? `data-a="setTheme" data-v="${th.id || ''}"` : 'disabled'} style="${th.color ? `border-color:${th.color}` : ''}">${th.color ? `<span class="sw" style="background:${th.color}"></span>` : ''}${esc(th.name)}${ok ? '' : ' · L' + th.level}</button>`; }).join('')}</div></section>
     <section class="card col" style="gap:10px"><span class="h3">Avatars</span><div class="wrap">${L.AVATARS.map((a, i) => { const ok = x.level >= a.level; const on = (p().avatar || 0) === i;
       return `<button class="avatar-pick ${on ? 'on' : ''}" ${ok ? `data-a="setAvatar" data-v="${i}"` : 'disabled'} aria-label="${esc(a.name)}${ok ? '' : ', unlocks at level ' + a.level}">${svgPath(a.path, 24)}<span>${ok ? esc(a.name) : 'L' + a.level}</span></button>`; }).join('')}</div></section>
@@ -64,7 +65,7 @@ export async function shareText(text, title = 'Breavo') {
 register({
   views: { rewards, calendar, share },
   actions: {
-    setTheme(v) { p().theme = v || null; persist(); render(); },
+    setTheme(v) { if (v && !needPlus('Themes')) return; p().theme = v || null; persist(); render(); },
     setAvatar(v) { p().avatar = Number(v); persist(); render(); },
     calMove(v) { const c = S.ui.cal; c.m += Number(v); if (c.m < 0) { c.m = 11; c.y--; } if (c.m > 11) { c.m = 0; c.y++; } render(); },
     shareStyle(v) { S.ui.shareStyle = Number(v); render(); },

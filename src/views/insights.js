@@ -3,6 +3,7 @@ import { S, A, render, persist, register, toast, go, tabs, M } from '../app.js';
 import { esc, ic, header, bars, hbar, stat, fmtMin } from '../ui.js';
 import { t } from '../i18n.js';
 import * as B from '../backup.js';
+import { isPlus, plusLock, needPlus } from './plus.js';
 
 const d = () => S.data;
 
@@ -38,7 +39,7 @@ function insights() {
       ${pat ? `<span style="font-size:15px;line-height:1.5;font-weight:600">You smoke most around <b>${L.fmtHour(pat.peakHour)}</b> and on <b>${L.WEEKDAYS[pat.peakDay]}s</b>. ${pat.windowShare}% of cigarettes fall between ${L.fmtHour(pat.window[0])} and ${L.fmtHour(pat.window[1])}.</span>` : '<span class="muted" style="font-size:14px">Log at least 3 cigarettes to see your patterns.</span>'}
     </section>
 
-    <section class="card col" style="gap:10px"><div class="between"><span class="h3">Habit heatmap</span><span class="small">hour × weekday</span></div>${heatmapHtml(L.heatmap(data))}</section>
+    ${isPlus() ? `<section class="card col" style="gap:10px"><div class="between"><span class="h3">Habit heatmap</span><span class="small">hour × weekday</span></div>${heatmapHtml(L.heatmap(data))}</section>` : plusLock('Habit heatmap', 'See exactly which hours and days you smoke most.')}
 
     <div class="grid2">
       ${stat(fmtMin(iv.avgMin), 'avg time between cigarettes')}
@@ -63,13 +64,13 @@ function insights() {
       ${trig.length ? trig.map((x, i) => hbar(x.name, x.pct + '%', x.pct, ['var(--ink)', 'var(--accent)', 'var(--ring)', '#B8C2BC', '#D5DDD8'][i])).join('') : '<span class="sub">Pick triggers when you log, and they will show up here.</span>'}
     </section>
 
-    <section class="card col" style="gap:10px"><span class="h3">Mood, stress & place</span>
+    ${isPlus() ? `<section class="card col" style="gap:10px"><span class="h3">Mood, stress & place</span>
       ${sl.stressedRate !== null && sl.calmRate !== null ? `<span style="font-size:14px;line-height:1.45">When stressed you smoke <b>${sl.stressedRate}%</b> of the time; otherwise <b>${sl.calmRate}%</b>.</span>` : ''}
       ${moods.length ? `<table class="cmp"><tr><th>Mood</th><th>Smoked</th><th>Resisted</th></tr>${moods.map((m) => `<tr><td>${m.value}</td><td>${m.smoked}</td><td>${m.resisted}</td></tr>`).join('')}</table>` : '<span class="sub">Not enough logs yet.</span>'}
       ${places.length ? `<table class="cmp"><tr><th>Place</th><th>Smoked</th><th>Resisted</th></tr>${places.map((m) => `<tr><td>${esc(m.value)}</td><td>${m.smoked}</td><td>${m.resisted}</td></tr>`).join('')}</table>` : ''}
-    </section>
+    </section>` : plusLock('Mood, stress & place analysis', 'Find out which feelings and places lead you to smoke.')}
 
-    <section class="card col" style="gap:10px"><span class="h3">By month</span>${bars(mon.map((v, i) => ({ label: new Date(2026, i, 1).toLocaleString('en', { month: 'narrow' }), v })), { height: 70 })}</section>
+    ${isPlus() ? `<section class="card col" style="gap:10px"><span class="h3">By month</span>${bars(mon.map((v, i) => ({ label: new Date(2026, i, 1).toLocaleString('en', { month: 'narrow' }), v })), { height: 70 })}</section>` : ''}
     <div class="grid2"><button class="btn ghost" data-a="go" data-v="simulator">${ic('sim', 18)} What-if simulator</button><button class="btn ghost" data-a="go" data-v="calendar">${ic('cal', 18)} Journey calendar</button></div>
   </main>${tabs('insights')}`;
 }
@@ -108,7 +109,7 @@ function reports() {
     <section class="card col" style="gap:10px"><span class="h3">Distribution</span>${hbar('Loose (khulla)', units.khulla, sm ? (units.khulla / sm) * 100 : 0)}${hbar('From packs', units.pack, sm ? (units.pack / sm) * 100 : 0, 'var(--ring)')}
       ${L.triggerCounts(data, null, from, to).slice(0, 4).map((x) => hbar(x.name, x.pct + '%', x.pct, 'var(--ink)')).join('')}</section>
     <section class="card col" style="gap:10px"><span class="h3">Export</span>
-      <div class="grid3"><button class="btn ghost" data-a="exportPdf">PDF</button><button class="btn ghost" data-a="exportCsv">CSV</button><button class="btn ghost" data-a="exportXlsx">Excel</button></div>
+      <div class="grid3"><button class="btn ghost" data-a="exportPdf">PDF${isPlus() ? '' : ' ★'}</button><button class="btn ghost" data-a="exportCsv">CSV</button><button class="btn ghost" data-a="exportXlsx">Excel${isPlus() ? '' : ' ★'}</button></div>
       <span class="small" style="font-weight:500">Files open in the share sheet so you can save to Drive, email or send them.</span></section>
   </main>`;
 }
@@ -120,8 +121,8 @@ register({
     range(v) { S.ui.range = v; render(); },
     repFrom(v) { S.ui.reportFrom = v; render(); },
     repTo(v) { S.ui.reportTo = v; render(); },
-    async exportPdf() { try { const [f, t2] = range(); await B.exportFile('breavo-report.pdf', await B.pdf(d(), f, t2, S.ui.range), 'application/pdf', true); } catch (e) { toast('Could not create the PDF'); console.error(e); } },
+    async exportPdf() { if (!needPlus('PDF reports')) return; try { const [f, t2] = range(); await B.exportFile('breavo-report.pdf', await B.pdf(d(), f, t2, S.ui.range), 'application/pdf', true); } catch (e) { toast('Could not create the PDF'); console.error(e); } },
     async exportCsv() { try { await B.exportFile('breavo-logs.csv', B.csv(d()), 'text/csv'); } catch (e) { toast('Export failed'); } },
-    async exportXlsx() { try { await B.exportFile('breavo-data.xlsx', await B.xlsx(d()), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', true); } catch (e) { toast('Export failed'); console.error(e); } }
+    async exportXlsx() { if (!needPlus('Excel export')) return; try { await B.exportFile('breavo-data.xlsx', await B.xlsx(d()), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', true); } catch (e) { toast('Export failed'); console.error(e); } }
   }
 });

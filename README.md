@@ -27,6 +27,22 @@ Breavo is an offline-first Android app built for Nepal and beyond. It supports S
 
 **Needs a server, marked "Coming soon" in the app:** anonymous community and discussion groups, quit-buddy matching, leaderboards, success stories, multi-device cloud sync, Health Connect and wearables, location-based alerts, subscriptions, remote config, crash and usage analytics, and a cloud LLM coach. All of these need accounts and a backend, so they are planned for a future update rather than faked.
 
+## New in 2.5
+- **Clinical layer:** Fagerström nicotine-dependence test (onboarding and Plan), taper length set from the score (4–10 weeks), if-then coping plans per trigger (shown in Home, SOS, logs and notifications), guided urge surfing, treatment and nicotine-replacement guide.
+- **Effortless logging:** pack purchases and stock countdown, "from my pack" cigarettes not charged twice, buying patterns, Android home-screen widget (live timer + two buttons), buttons on notifications, `breavo://log/craving`, `breavo://log/smoke`, `breavo://sos` links.
+- **Outcomes:** week 1/4/12 "smoke-free for 7 days?" check-ins and a Results page.
+- **Breavo Plus:** 7-day trial and offline license keys (see below).
+- **Quality:** unit tests (`npm test`) run on every build; `docs/PLAY_STORE.md` and `docs/MARKETING.md`.
+
+## Breavo Plus license keys
+Keys are signed with an Ed25519 private key that only you hold, and the app checks them offline with the matching public key in `src/plus.js`.
+```bash
+node scripts/make-license.mjs --key /safe/place/breavo-license-private-key.pem --name "Customer name" --plan yearly
+# plans: monthly | yearly | lifetime | days:N
+```
+Send the printed `BRV1.…` key to the customer; they paste it in More → Breavo Plus. **Never commit the private key.** If it's ever leaked, create a new key pair, put the new public key in `src/plus.js`, and ship an update.
+When your eSewa/Khalti checkout page is live, set `CHECKOUT_URL` in `src/plus.js`.
+
 ## Storage
 One JSON record per profile, kept in Android's private **SharedPreferences** via `@capacitor/preferences`. Older "Clear" data is migrated automatically. The app also keeps 7 days of snapshots in its private storage, and Android Auto Backup backs up the app to your Google account. Encrypted `.breavo` backup files can be saved anywhere and restored on any phone.
 

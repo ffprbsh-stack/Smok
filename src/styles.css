@@ -372,3 +372,14 @@ nav.tabs button.on svg { background: var(--soft); border-radius: 12px; padding: 
 
 .hdot.buy { background: #8A6420; }
 #quick-root .qa.buy { background: #8A6420; animation-delay: .02s; }
+
+.outcome { border: 2px solid var(--accent); }
+
+/* ---------- Plus ---------- */
+.plushero { background: linear-gradient(160deg, #15201A 0%, #1E2E26 100%); }
+.plusico { background: #F5C04A !important; color: #15201A !important; }
+.plusbtn { background: #F5C04A !important; color: #15201A !important; }
+.plock { border: 1px dashed #E0C27A; background: var(--card); }
+.plusbanner { display: flex; align-items: center; gap: 12px; border: 1px solid #E0C27A; width: 100%; }
+.planrow { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); }
+.planrow.best { border: 2px solid #E0C27A; }

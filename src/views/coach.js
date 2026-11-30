@@ -5,6 +5,7 @@ import { esc, ic, backBtn } from '../ui.js';
 import { t, getLang, num } from '../i18n.js';
 import { commitLog, sosToggle } from './home.js';
 import { SpeechRecognition } from '@capacitor-community/speech-recognition';
+import { isPlus } from './plus.js';
 
 const d = () => S.data;
 const SOS = [['breatheReady', '1:00', 56], ['breatheIn', 4, 104], ['hold', 4, 104], ['breatheOut', 6, 48]];
@@ -41,6 +42,8 @@ export function coachSay(text) {
     const rec = commitLog(parsed);
     data.chat.push({ from: 'coach', text: C.describeLog(rec), ts: Date.now() + 1, logId: rec.id });
     if (rec.type === 'smoke') { const v = L.velocity(data); if (v.high) data.chat.push({ from: 'coach', text: `Heads up: that's ${v.recent} in the last 2 hours. Want to try a 10-minute delay before the next one?`, ts: Date.now() + 2 }); }
+  } else if (!isPlus() && /week|assessment|strategy|roadmap|why did i (slip|smoke|relapse)|relapse|analy/i.test(text)) {
+    data.chat.push({ from: 'coach', text: 'Weekly assessments, your personal strategy and slip analysis are part of Breavo Plus. Open More → Breavo Plus to try it free for 7 days.', ts: Date.now() + 1 });
   } else data.chat.push({ from: 'coach', text: C.reply(text, data), ts: Date.now() + 1 });
   data.chat = data.chat.slice(-200); persist(); render();
   setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30);

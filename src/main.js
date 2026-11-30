@@ -25,6 +25,7 @@ import './views/health.js';
 import './views/rewards.js';
 import './views/more.js';
 import './views/care.js';
+import './views/plus.js';
 import './gestures.js';
 
 // Logging from the widget, a notification button or a breavo:// link.
