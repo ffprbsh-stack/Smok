@@ -310,3 +310,46 @@ nav.tabs .fab::after { content: ''; position: absolute; inset: -2px; border-radi
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 #toast-root .toast { width: max-content; max-width: calc(100% - 32px); white-space: normal; justify-content: space-between; }
 #toast-root .toast span { min-width: 0; }
+
+/* ================= Interactions ================= */
+.btn, .btn-sm, .chip, .tile, .pill-btn, .icon-btn, .seg button, .list .item, .goal-row, .kpi, .moods button, .reason, .optcard, .stepper button, .keypad button, .hmain { position: relative; overflow: hidden; }
+.ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .16; transform: scale(0); animation: ripple .55s ease-out forwards; pointer-events: none; }
+@keyframes ripple { to { transform: scale(1); opacity: 0; } }
+.bump { animation: bump .38s var(--spring); }
+@keyframes bump { 0% { transform: scale(.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+/* intensity: drag */
+.levels { touch-action: none; }
+.levels button { transition: background-color .15s ease, transform .15s var(--spring); }
+.levels button.lvl-on { transform: scaleY(1.12); }
+/* ring: tap to cycle */
+.ringbtn { background: none; border: none; color: inherit; cursor: pointer; border-radius: 50%; }
+.ringbtn.bump { animation: flipIn .45s var(--ease-out); }
+@keyframes flipIn { from { transform: rotateY(90deg); opacity: 0; } to { transform: rotateY(0); opacity: 1; } }
+/* when? */
+.timepick { display: inline-flex; align-items: center; gap: 6px; position: relative; }
+.timepick input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.whenlbl { font-weight: 700; color: var(--accent); display: inline-block; }
+/* history swipe rows */
+.hrow { position: relative; display: block; min-height: 56px; border-top: 1px solid var(--line); overflow: hidden; touch-action: pan-y; }
+.hfront { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; background: var(--card); transition: transform .28s var(--spring); z-index: 1; }
+.hrow.swiping .hfront { transition: none; }
+.hbg { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #fff; padding: 0 16px; width: 50%; opacity: .5; transition: opacity .15s; }
+.hbg.edit { left: 0; background: var(--accent); }
+.hbg.del { right: 0; justify-content: flex-end; background: var(--warn); }
+.hrow.arm-right .hbg.edit, .hrow.arm-left .hbg.del { opacity: 1; }
+.hrow.removing { animation: collapse .3s ease .2s forwards; }
+@keyframes collapse { to { min-height: 0; height: 0; opacity: 0; border-width: 0; } }
+.hrow.flash .hfront { animation: flash 1.4s ease; }
+@keyframes flash { 0%, 40% { background: var(--soft); } 100% { background: var(--card); } }
+/* long-press quick menu */
+#quick-root .qback { position: fixed; inset: 0; background: rgba(10,14,12,.45); z-index: 40; animation: fadeIn .2s ease both; }
+#quick-root .qmenu { position: fixed; left: 50%; bottom: calc(100px + var(--safe-bottom)); transform: translateX(-50%); z-index: 41; display: flex; flex-direction: column; gap: 10px; width: min(300px, calc(100% - 40px)); }
+#quick-root .qa { border: none; border-radius: 18px; padding: 14px 16px; text-align: left; display: flex; flex-direction: column; gap: 2px; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.25); animation: qaIn .38s var(--spring) both; }
+#quick-root .qa b { font-size: 16px; } #quick-root .qa span { font-size: 12px; opacity: .85; }
+#quick-root .qa.win { background: #1E6B57; animation-delay: .1s; } #quick-root .qa.smoke { background: #C9613D; animation-delay: .05s; } #quick-root .qa.full { background: var(--card); color: var(--ink); }
+@keyframes qaIn { from { opacity: 0; transform: translateY(24px) scale(.9); } }
+#quick-root.closing .qa, #quick-root.closing .qback { animation: fadeOut .16s ease forwards; }
+@keyframes fadeOut { to { opacity: 0; } }
+/* active tab pill */
+nav.tabs button.on svg { background: var(--soft); border-radius: 12px; padding: 4px 14px; box-sizing: content-box; margin: -4px -14px; }
+.levels, .levels *, .hrow, .hrow *, nav.tabs, .ringbtn, #quick-root { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

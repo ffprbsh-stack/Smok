@@ -111,6 +111,7 @@ export function render() {
     if (m) { m.classList.add('enter', S.ui.navDir === 'back' ? 'from-left' : 'from-right'); }
     countUp(el); render.last = key; S.ui.navDir = 'fwd';
   }
+  if (S.ui.bump) { el.querySelectorAll(`[data-bump="${S.ui.bump}"]`).forEach((b) => b.classList.add('bump')); S.ui.bump = null; }
   if (focused) { const f = document.getElementById(focused); if (f) { f.focus(); try { if (caret !== null) f.setSelectionRange(caret, caret); } catch (e) {} } }
 }
 

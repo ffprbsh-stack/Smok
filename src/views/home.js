@@ -3,8 +3,17 @@ import { S, A, render, persist, persistNow, tap, register, onInput, toast, go, b
 import { esc, ic, fmtDur, fmtSub, fmtLeft, svgPath } from '../ui.js';
 import { t, getLang, num } from '../i18n.js';
 import { now as notifyNow, schedule } from '../notify.js';
+import { closeQuick } from '../gestures.js';
 
 const d = () => S.data; const p = () => S.data.profile;
+
+const pad2 = (v) => String(v).padStart(2, '0');
+export const toLocalInput = (ts) => { const d0 = new Date(ts); return `${d0.getFullYear()}-${pad2(d0.getMonth() + 1)}-${pad2(d0.getDate())}T${pad2(d0.getHours())}:${pad2(d0.getMinutes())}`; };
+export function whenLabel(ts) {
+  const now = Date.now(); const day = L.dayStart(ts); const time = new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (day === L.dayStart(now)) return 'Today, ' + time; if (day === L.dayStart(now - L.DAY)) return 'Yesterday, ' + time;
+  return new Date(ts).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + time;
+}
 
 export function gardenSvg(g, w = 320, h = 120) {
   const cols = 8, rows = Math.ceil(Math.max(g.plants + 1, 8) / cols);
@@ -32,10 +41,13 @@ function home() {
   const alert = pr.riskAlerts ? L.riskAlert(data, now) : null;
   const cards = {
     timer: () => `<section class="hero" style="display:flex;flex-direction:column;align-items:center;gap:10px">
-      <span class="eyebrow">${t('smokeFreeFor')}</span>
+      <span class="eyebrow">${[t('smokeFreeFor'), 'MONEY SAVED', 'CIGARETTES AVOIDED'][S.ui.ringMode || 0]}</span>
       <div class="ring"><svg width="176" height="176" viewBox="0 0 176 176" aria-hidden="true"><circle cx="88" cy="88" r="78" fill="none" stroke="#2A3830" stroke-width="10"/>
         <circle cx="88" cy="88" r="78" fill="none" stroke="var(--ring)" stroke-width="10" stroke-linecap="round" stroke-dasharray="490" stroke-dashoffset="${490 - 490 * ms.progress}" transform="rotate(-90 88 88)" class="ringarc"/></svg>
-        <div class="center"><span class="time" data-live="dur">${fmtDur(st.freeMs)}</span><span class="muted" style="font-size:13px" data-live="sub">${fmtSub(st.freeMs)}</span></div></div>
+        <button class="center ringbtn" data-a="ringCycle" aria-label="Show another stat" data-bump="ring">${(() => { const m = S.ui.ringMode || 0;
+          if (m === 1) return `<span class="time">${M(st.saved)}</span><span class="muted" style="font-size:13px">saved · tap</span>`;
+          if (m === 2) return `<span class="time">${priv() ? '•••' : num(st.notSmoked)}</span><span class="muted" style="font-size:13px">not smoked · tap</span>`;
+          return `<span class="time" data-live="dur">${fmtDur(st.freeMs)}</span><span class="muted" style="font-size:13px" data-live="sub">${fmtSub(st.freeMs)}</span>`; })()}</button></div>
       <span class="chip-dark"><span class="dot"></span>${t('nextMilestone', { label: ms.label, left: fmtLeft(ms.leftMs) })}</span>
       <div class="row" style="gap:8px"><button class="btn-sm" style="background:#fff;color:#15201A" data-a="go" data-v="sos">${ic('sos', 16)} Craving SOS</button><button class="btn-sm" style="background:var(--heroChip);color:#fff" data-a="startDelay">${ic('timer', 16)} Delay 10 min</button></div>
     </section>`,
@@ -86,15 +98,18 @@ function log() {
   return `<main class="screen" style="gap:14px">
     <div class="between"><button class="icon-btn" data-a="back" aria-label="Close">${ic('close', 18, 2)}</button><span class="h3" style="font-size:16px">${editing ? 'Edit entry' : t('logMoment')}</span><span class="small" style="width:44px;text-align:right">${editing ? '' : new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>
     <div class="seg"><button class="${isWin ? 'on' : ''}" data-a="draftType" data-v="craving">${t('beatCraving')}</button><button class="${!isWin ? 'on' : ''}" data-a="draftType" data-v="smoke">${t('smoked')}</button></div>
-    <div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="between"><span class="h3">${t('howStrong')}</span><span style="font-size:26px;font-weight:800;color:var(--accent)">${num(dr.intensity)}<span class="small"> / ${num(10)}</span></span></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="between"><span class="h3">${t('howStrong')}</span><span id="intensityVal" style="font-size:26px;font-weight:800;color:var(--accent);display:inline-block">${dr.intensity}<span class="small"> / 10</span></span></div>
       <div class="levels">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button data-a="draftLevel" data-v="${n}" aria-label="Intensity ${n}" style="background:${lvColor(n)}"></button>`).join('')}</div>
-      <div class="between small"><span>${t('mild')}</span><span>${t('intense')}</span></div></div>
+      <div class="between small"><span>${t('mild')}</span><span style="font-weight:500">Tap or drag</span><span>${t('intense')}</span></div></div>
     <div class="col" style="gap:10px"><span class="h3">${t('whatTriggered')}</span><div class="wrap">${L.TRIGGERS.map((x) => `<button class="chip ${dr.triggers.includes(x) ? 'on' : ''}" data-a="draftTrig" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
     <div class="col" style="gap:10px"><span class="h3">${t('feeling')}</span><div class="moods">${L.MOODS.map(([m, c]) => `<button class="${dr.mood === m ? 'on' : ''}" data-a="draftMood" data-v="${m}"><i style="background:${c}"></i>${m}</button>`).join('')}</div></div>
     <div class="col" style="gap:10px"><span class="h3">Where are you? <span class="small">(optional)</span></span><div class="wrap">${L.PLACES.map((x) => `<button class="chip ${dr.place === x ? 'on' : ''}" data-a="draftPlace" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
     ${!isWin ? `<div class="card between" style="padding:12px 14px"><div class="seg" style="padding:3px;border-radius:12px"><button class="${dr.unit === 'khulla' ? 'on' : ''}" data-a="draftUnit" data-v="khulla" style="height:38px">${t('khulla')}</button><button class="${dr.unit === 'pack' ? 'on' : ''}" data-a="draftUnit" data-v="pack" style="height:38px">${t('pack')}</button></div>
-      <div class="stepper"><button data-a="draftQty" data-v="-1" aria-label="Fewer">−</button><b style="min-width:58px;text-align:center;font-size:15px">${dr.qty} ${dr.unit === 'pack' ? (dr.qty === 1 ? 'pack' : 'packs') : dr.qty === 1 ? 'stick' : 'sticks'}</b><button class="plus" data-a="draftQty" data-v="1" aria-label="More">+</button></div></div>
+      <div class="stepper"><button data-a="draftQty" data-v="-1" aria-label="Fewer">−</button><b style="min-width:58px;text-align:center;font-size:15px;display:inline-block" data-bump="qty">${dr.qty} ${dr.unit === 'pack' ? (dr.qty === 1 ? 'pack' : 'packs') : dr.qty === 1 ? 'stick' : 'sticks'}</b><button class="plus" data-a="draftQty" data-v="1" aria-label="More">+</button></div></div>
       <span class="small" style="margin-top:-6px">About ${M(cost)} spent · ${M(L.costPerCig(pr))} per cigarette</span>` : ''}
+    <div class="col" style="gap:10px"><div class="between"><span class="h3">When?</span><span class="small whenlbl" data-bump="when">${whenLabel(dr.ts || Date.now())}</span></div>
+      <div class="wrap">${[[0, 'Now'], [15, '15 min ago'], [60, '1 hour ago'], [180, '3 hours ago']].map(([m, l]) => { const on = m === 0 ? !dr.ts : dr.ts && dr.whenMin === m; return `<button class="chip ${on ? 'on' : ''}" data-a="draftWhen" data-v="${m}">${l}</button>`; }).join('')}
+      <label class="chip timepick ${dr.ts && !dr.whenMin ? 'on' : ''}">${ic('cal', 16)}<span>Pick date & time</span><input type="datetime-local" id="logtime" data-ch="draftTime" value="${toLocalInput(dr.ts || Date.now())}" max="${toLocalInput(Date.now())}" aria-label="Date and time of this entry"></label></div></div>
     <div class="col" style="gap:6px"><label class="lbl" for="note">${t('note')}</label><input id="note" class="field" data-in="note" value="${esc(dr.note)}" placeholder="What happened? What helped?"></div>
     <div class="col mt-auto" style="gap:10px">${editing ? '' : isWin ? `<button class="btn softbtn" data-a="saveAndSos">${ic('spark', 18)}${t('sos')}</button>` : `<button class="btn softbtn" data-a="startDelay">${ic('timer', 18)} Try a 10-minute delay first</button>`}
       <button class="btn" data-a="saveLog">${editing ? 'Save changes' : isWin ? t('saveWin') : t('saveLog')}</button>${editing ? `<button class="btn ghost" style="color:var(--warn)" data-a="deleteDraft">${ic('trash', 18)} Delete this entry</button>` : ''}</div>
@@ -192,18 +207,19 @@ function delay() {
 
 // ---------- history: review, edit, delete ----------
 function history() {
+  setTimeout(() => { S.ui.flash = null; }, 0);
   const f = S.ui.histFilter || 'all'; const days = S.ui.histDays || 7; const now = Date.now();
   const logs = d().logs.filter((l) => l.ts >= L.dayStart(now) - (days - 1) * L.DAY && (f === 'all' || l.type === f)).sort((a, b) => b.ts - a.ts);
   const groups = {}; logs.forEach((l) => { const k = L.dayStart(l.ts); (groups[k] = groups[k] || []).push(l); });
   const label = (ts) => (ts === L.dayStart(now) ? 'Today' : ts === L.dayStart(now - L.DAY) ? 'Yesterday' : new Date(ts).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }));
   const row = (l) => { const smoke = l.type === 'smoke';
-    return `<div class="hrow"><span class="hdot ${smoke ? 'smoke' : 'win'}" aria-hidden="true">${ic(smoke ? 'close' : 'check', 14, 3)}</span>
+    return `<div class="hrow ${S.ui.flash === l.id ? 'flash' : ''}" data-id="${l.id}"><span class="hbg edit" aria-hidden="true">${ic('journal', 18)} Edit</span><span class="hbg del" aria-hidden="true">Delete ${ic('trash', 18)}</span><div class="hfront"><span class="hdot ${smoke ? 'smoke' : 'win'}" aria-hidden="true">${ic(smoke ? 'close' : 'check', 14, 3)}</span>
       <button class="hmain" data-a="editLog" data-v="${l.id}" aria-label="Edit entry"><b>${smoke ? (l.unit === 'pack' ? `${l.qty} pack${l.qty > 1 ? 's' : ''}` : `${l.qty} cigarette${l.qty > 1 ? 's' : ''}`) : 'Craving beaten'}</b>
         <span class="small" style="font-weight:500">${new Date(l.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${(l.triggers || []).length ? ' · ' + esc(l.triggers.join(', ')) : ''}${smoke && l.cost ? ' · ' + M(l.cost) : ''}</span></button>
-      <button class="icon-btn" data-a="undoLog" data-v="${l.id}" aria-label="Delete entry">${ic('trash', 18)}</button></div>`; };
+      <button class="icon-btn" data-a="undoLog" data-v="${l.id}" aria-label="Delete entry">${ic('trash', 18)}</button></div></div>`; };
   return `<main class="screen"><div class="row"><button class="icon-btn" data-a="back" aria-label="Back">${ic('back', 18, 2)}</button><h1 class="h2 grow" style="font-size:20px">History</h1></div>
     <div class="seg"><button class="${f === 'all' ? 'on' : ''}" data-a="histFilter" data-v="all">All</button><button class="${f === 'smoke' ? 'on' : ''}" data-a="histFilter" data-v="smoke">Cigarettes</button><button class="${f === 'craving' ? 'on' : ''}" data-a="histFilter" data-v="craving">Cravings</button></div>
-    <span class="small" style="font-weight:500">Tap an entry to edit it. Tap the bin to delete. You can restore it right after.</span>
+    <span class="small" style="font-weight:500">Tap an entry to edit it (including the time). Swipe right to edit, swipe left to delete. You can restore it right after.</span>
     ${Object.keys(groups).length ? Object.keys(groups).sort((a, b) => b - a).map((k) => `<section class="card col" style="gap:2px;padding:8px 14px"><div class="between" style="padding:6px 0"><span class="h3" style="font-size:14px">${label(+k)}</span><span class="small">${L.smokedOn(d(), +k)} smoked · ${groups[k].filter((l) => l.type === 'craving').length} beaten</span></div>${groups[k].map(row).join('')}</section>`).join('') : '<div class="card sub">Nothing logged in this period.</div>'}
     <button class="btn ghost" data-a="histMore">Show older entries</button>
   </main>`;
@@ -221,17 +237,24 @@ register({
     draftMood(v) { S.ui.draft.mood = v; render(); },
     draftPlace(v) { S.ui.draft.place = S.ui.draft.place === v ? null : v; render(); },
     draftUnit(v) { S.ui.draft.unit = v; S.ui.draft.qty = 1; render(); },
-    draftQty(v) { S.ui.draft.qty = Math.min(40, Math.max(1, S.ui.draft.qty + Number(v))); render(); },
+    draftQty(v) { S.ui.draft.qty = Math.min(40, Math.max(1, S.ui.draft.qty + Number(v))); S.ui.bump = 'qty'; tap(); render(); },
     saveLog() {
       const dr = S.ui.draft; const editing = dr && dr.editId;
-      if (editing) { const old = d().logs.find((l) => l.id === dr.editId); d().logs = d().logs.filter((l) => l.id !== dr.editId); commitLog({ ...dr, ts: old ? old.ts : Date.now() }); S.ui.draft = null; back(); return toast('Entry updated'); }
+      if (editing) { const old = d().logs.find((l) => l.id === dr.editId); d().logs = d().logs.filter((l) => l.id !== dr.editId); const r = commitLog({ ...dr, ts: dr.ts || (old ? old.ts : Date.now()) }); S.ui.draft = null; S.ui.flash = r.id; back(); return toast('Entry updated · ' + whenLabel(r.ts)); }
       const r = commitLog(); S.ui.route = 'home'; S.ui.history = []; S.ui.navDir = 'back'; window.scrollTo(0, 0); render();
-      if (r.type === 'craving') celebrate('+25 XP'); toast(r.type === 'craving' ? 'Craving beaten. +25 XP' : 'Logged. No judgement.', 6000, { a: 'undoLog', v: r.id, label: 'Undo' });
+      if (r.type === 'craving') celebrate('+25 XP'); toast((r.type === 'craving' ? 'Craving beaten. +25 XP' : 'Logged. No judgement.') + (Date.now() - r.ts > 5 * L.MIN ? ' · ' + whenLabel(r.ts) : ''), 6000, { a: 'undoLog', v: r.id, label: 'Undo' });
     },
     undoLog(id) { const l = d().logs.find((x) => x.id === id); if (!l) return; d().logs = d().logs.filter((x) => x.id !== id); S.ui.lastDeleted = l; persistNow(); schedule(d()); toast('Removed', 5000, { a: 'restoreLog', label: 'Restore' }); },
     restoreLog() { const l = S.ui.lastDeleted; if (!l) return; d().logs.push(l); d().logs.sort((a, b) => a.ts - b.ts); S.ui.lastDeleted = null; persistNow(); schedule(d()); toast('Restored'); },
-    editLog(id) { const l = d().logs.find((x) => x.id === id); if (!l) return; S.ui.draft = { type: l.type, intensity: l.intensity ?? 6, triggers: [...(l.triggers || [])], mood: l.mood || 'Okay', place: l.place || null, unit: l.unit || 'khulla', qty: l.qty || 1, note: l.note || '', editId: l.id }; go('log'); },
+    editLog(id) { const l = d().logs.find((x) => x.id === id); if (!l) return; S.ui.draft = { type: l.type, intensity: l.intensity ?? 6, triggers: [...(l.triggers || [])], mood: l.mood || 'Okay', place: l.place || null, unit: l.unit || 'khulla', qty: l.qty || 1, note: l.note || '', editId: l.id, ts: l.ts, whenMin: 0 }; go('log'); },
     deleteDraft() { const id = S.ui.draft && S.ui.draft.editId; S.ui.draft = null; back(); if (id) A.undoLog(id); },
+    draftWhen(v) { const m = Number(v); const dr = S.ui.draft; if (!m) { dr.ts = null; dr.whenMin = 0; } else { dr.ts = Date.now() - m * L.MIN; dr.whenMin = m; } S.ui.bump = 'when'; tap(); render(); },
+    draftTime(v) { const dr = S.ui.draft; const ts = new Date(v).getTime(); if (!v || !isFinite(ts)) return; if (ts > Date.now()) { toast('That time is in the future. Using now.'); dr.ts = null; } else { dr.ts = ts; } dr.whenMin = 0; S.ui.bump = 'when'; render(); },
+    ringCycle() { S.ui.ringMode = ((S.ui.ringMode || 0) + 1) % 3; S.ui.bump = 'ring'; tap(); render(); },
+    quickClose() { closeQuick(); },
+    quickFull() { closeQuick(); A.openLog(); },
+    quickCraving() { closeQuick(); const r = commitLog({ type: 'craving', intensity: 6, triggers: [], mood: 'Okay', note: '', via: 'quick' }); render(); celebrate('+25 XP'); toast('Craving beaten. +25 XP', 6000, { a: 'undoLog', v: r.id, label: 'Undo' }); },
+    quickSmoke() { closeQuick(); const r = commitLog({ type: 'smoke', qty: 1, unit: 'khulla', intensity: 6, triggers: [], mood: 'Okay', note: '', via: 'quick' }); render(); toast('Logged 1 cigarette.', 6000, { a: 'undoLog', v: r.id, label: 'Undo' }); },
     histFilter(v) { S.ui.histFilter = v; render(); },
     histMore() { S.ui.histDays = (S.ui.histDays || 7) + 14; render(); },
     saveAndSos() { commitLog(); S.ui.route = 'sos'; S.ui.history = ['home']; render(); sosToggle(); },

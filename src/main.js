@@ -20,6 +20,7 @@ import './views/money.js';
 import './views/health.js';
 import './views/rewards.js';
 import './views/more.js';
+import './gestures.js';
 
 (async function boot() {
   S.root = await loadRoot();
