@@ -27,7 +27,8 @@ export function defaultData(name = '') {
       hiddenCards: [],
       features: { coach: true, game: true, garden: true, social: true, journal: true },
       compareItems: [['Plate of momo', 180], ['Dal bhat thali', 250], ['Cup of chiya', 30], ['Mobile data pack', 500], ['Cinema ticket', 400], ['Trip to Pokhara', 8000]],
-      emergency: [], partner: { name: '', phone: '' }
+      emergency: [], partner: { name: '', phone: '' },
+      ftnd: null, ftndAnswers: [], taperWeeks: 6
     },
     logs: [],        // { id, ts, type:'smoke'|'craving', intensity, triggers[], mood, place, unit, qty, cost, note, via }
     journal: [],     // { date, energy, sleep, cough, breath, exercise, hr, note }
@@ -38,6 +39,8 @@ export function defaultData(name = '') {
     friendChallenges: [], // { title, days, target, start }
     celebrated: [],       // money milestones already celebrated
     chat: [], memory: [], // coach conversation + remembered facts
+    plans: [],            // { trigger, then } if-then coping plans
+    outcomes: [],         // { week, ts, smokedLast7, perDay }
     lastShared: null, lastOpen: Date.now(), errors: []
   };
 }
@@ -48,7 +51,7 @@ function merge(base, saved) {
   out.profile = { ...base.profile, ...(saved.profile || {}) };
   out.profile.prices = { ...base.profile.prices, ...((saved.profile || {}).prices || {}) };
   out.profile.features = { ...base.profile.features, ...((saved.profile || {}).features || {}) };
-  for (const k of ['logs', 'journal', 'breathing', 'goals', 'friendChallenges', 'celebrated', 'chat', 'memory', 'errors'])
+  for (const k of ['logs', 'journal', 'breathing', 'goals', 'friendChallenges', 'celebrated', 'chat', 'memory', 'errors', 'plans', 'outcomes'])
     out[k] = Array.isArray(saved[k]) ? saved[k] : base[k];
   // Older builds kept a single goal object.
   if (saved.goal && typeof saved.goal === 'object' && !Array.isArray(saved.goals)) out.goalIndex = saved.goal.index || 0;

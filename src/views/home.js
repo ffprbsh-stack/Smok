@@ -4,6 +4,8 @@ import { esc, ic, fmtDur, fmtSub, fmtLeft, svgPath } from '../ui.js';
 import { t, getLang, num } from '../i18n.js';
 import { now as notifyNow, schedule } from '../notify.js';
 import { closeQuick } from '../gestures.js';
+import { planLine } from './care.js';
+import { updateWidget } from '../widget.js';
 
 const d = () => S.data; const p = () => S.data.profile;
 
@@ -57,7 +59,7 @@ function home() {
       <button class="card" data-a="go" data-v="insights" style="border:none;text-align:left;padding:12px 14px"><div class="big" data-count>${num(st.beaten)}</div><div class="small" style="font-weight:500">${t('cravingsBeaten')}${st.urges > st.beaten ? ` · ${num(Math.round((st.beaten / st.urges) * 100))}%` : ''}</div></button></div>`,
     limit: () => { if (pr.goal !== 'cut') return ''; const lim = L.dailyLimit(data, now), today = L.smokedOn(data, now), eased = L.struggle(data, now) >= 3;
       return `<button class="card" data-a="go" data-v="history" style="border:none;text-align:left;padding:12px 16px;width:100%"><div class="between"><span style="font-size:14px;font-weight:700">${t('todayLimit', { n: num(today), limit: num(lim) })}</span><span class="small">${today > lim ? t('overLimit') : t('onTrack')}</span></div>
-      <div class="bar" style="margin-top:8px"><i style="width:${lim ? Math.min(100, (today / lim) * 100) : today ? 100 : 0}%;background:${today > lim ? 'var(--warn)' : 'var(--accent)'}"></i></div>${eased ? '<span class="small" style="display:block;margin-top:6px;font-weight:500">Target eased a little after a hard week.</span>' : ''}</button>`; },
+      <div class="bar" style="margin-top:8px"><i style="width:${lim ? Math.min(100, (today / lim) * 100) : today ? 100 : 0}%;background:${today > lim ? 'var(--warn)' : 'var(--accent)'}"></i></div>${eased ? '<span class="small" style="display:block;margin-top:6px;font-weight:500">Target eased a little after a hard week.</span>' : ''}${L.inventory(data).buys ? `<span class="small" style="display:block;margin-top:6px;font-weight:500">${L.inventory(data).left} cigarettes left in your pack</span>` : ''}</button>`; },
     forecast: () => {
       if (alert) return `<section class="soft alertc ${alert.level}" role="alert"><div class="row" style="align-items:flex-start"><span class="badge-ico" style="background:var(--warn)">${ic('pulse', 18)}</span><div class="col"><span class="eyebrow" style="color:var(--warn)">Risk alert</span><span style="font-size:14px;line-height:1.45;font-weight:600">${esc(alert.text)}</span></div></div><button class="btn-sm" style="align-self:flex-end" data-a="startDelay">Start a delay</button></section>`;
       const fc = L.forecast(data, now);
@@ -65,6 +67,7 @@ function home() {
       const txt = !fc ? t('insightEmpty') : fc.inMin === 0 ? t('forecastNow', { why }) : fc.inMin <= 120 ? t('forecastSoon', { min: num(fc.inMin), why }) : t('forecastLater', { hour: L.fmtHour(fc.hour), why });
       return `<section class="soft" style="display:flex;flex-direction:column;gap:10px"><div class="row" style="align-items:flex-start"><span class="badge-ico">${ic(fc ? 'clock' : 'spark', 18)}</span>
         <div class="col"><span class="eyebrow">${fc ? t('forecast') : t('insight')}</span><span style="font-size:14px;line-height:1.45;font-weight:600">${esc(txt)}</span></div></div>
+        ${fc ? planLine(data, fc.trigger) || `<button class="chiplink" style="align-self:flex-start;padding:0" data-a="go" data-v="plans">Make an if-then plan for ${esc((fc.trigger || 'this').toLowerCase())} →</button>` : ''}
         ${fc ? `<button class="btn-sm" style="align-self:flex-end" data-a="go" data-v="coach">${t('makePlan')}</button>` : ''}</section>`;
     },
     challenge: () => { if (!pr.features.game) return ''; const c = L.challenges(data, now).daily; const x = L.xp(data, now);
@@ -92,38 +95,55 @@ function home() {
 export function newDraft(type = 'craving') { return { type, intensity: 6, triggers: [], mood: 'Okay', place: null, unit: 'khulla', qty: 1, note: '' }; }
 function log() {
   const dr = S.ui.draft || (S.ui.draft = newDraft()); const pr = p();
-  const cost = dr.unit === 'pack' ? dr.qty * L.packPrice(pr) : dr.qty * pr.stickPrice;
-  const isWin = dr.type === 'craving'; const editing = !!dr.editId;
+  const inv = L.inventory(d());
+  const type = dr.type; const isWin = type === 'craving', isBuy = type === 'buy', isSmoke = type === 'smoke'; const editing = !!dr.editId;
+  if (isSmoke && !dr.source) dr.source = inv.left > 0 ? 'pack' : 'loose';
+  const cost = isBuy ? dr.qty * L.packPrice(pr) : dr.source === 'pack' ? 0 : dr.unit === 'pack' ? dr.qty * L.packPrice(pr) : dr.qty * pr.stickPrice;
   const lvColor = (n) => (n <= dr.intensity ? (n > 7 ? '#C9613D' : n > 4 ? '#E3A04E' : '#1E6B57') : 'var(--track)');
-  return `<main class="screen" style="gap:14px">
-    <div class="between"><button class="icon-btn" data-a="back" aria-label="Close">${ic('close', 18, 2)}</button><span class="h3" style="font-size:16px">${editing ? 'Edit entry' : t('logMoment')}</span><span class="small" style="width:44px;text-align:right">${editing ? '' : new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>
-    <div class="seg"><button class="${isWin ? 'on' : ''}" data-a="draftType" data-v="craving">${t('beatCraving')}</button><button class="${!isWin ? 'on' : ''}" data-a="draftType" data-v="smoke">${t('smoked')}</button></div>
-    <div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="between"><span class="h3">${t('howStrong')}</span><span id="intensityVal" style="font-size:26px;font-weight:800;color:var(--accent);display:inline-block">${dr.intensity}<span class="small"> / 10</span></span></div>
+  const seg = (v, label) => `<button class="${type === v ? 'on' : ''}" data-a="draftType" data-v="${v}">${label}</button>`;
+  const when = `<div class="col" style="gap:10px"><div class="between"><span class="h3">When?</span><span class="small whenlbl" data-bump="when">${whenLabel(dr.ts || Date.now())}</span></div>
+      <div class="wrap">${[[0, 'Now'], [15, '15 min ago'], [60, '1 hour ago'], [180, '3 hours ago']].map(([m, l]) => { const on = m === 0 ? !dr.ts : dr.ts && dr.whenMin === m; return `<button class="chip ${on ? 'on' : ''}" data-a="draftWhen" data-v="${m}">${l}</button>`; }).join('')}
+      <label class="chip timepick ${dr.ts && !dr.whenMin ? 'on' : ''}">${ic('cal', 16)}<span>Pick date & time</span><input type="datetime-local" id="logtime" data-ch="draftTime" value="${toLocalInput(dr.ts || Date.now())}" max="${toLocalInput(Date.now())}" aria-label="Date and time of this entry"></label></div></div>`;
+  const stepper = (label) => `<div class="stepper"><button data-a="draftQty" data-v="-1" aria-label="Fewer">−</button><b style="min-width:64px;text-align:center;font-size:15px;display:inline-block" data-bump="qty">${label}</b><button class="plus" data-a="draftQty" data-v="1" aria-label="More">+</button></div>`;
+  let body;
+  if (isBuy) {
+    body = `<section class="card col" style="gap:12px"><div class="between"><span class="h3">Packs bought</span>${stepper(dr.qty + ' pack' + (dr.qty > 1 ? 's' : ''))}</div>
+      <span class="small" style="font-weight:500">${esc(L.brandName(pr))} · pack of ${pr.packSize || 20} · ${M(L.packPrice(pr))} each</span>
+      <span style="font-size:14px">Total: <b data-bump="qty">${M(cost)}</b>. Cigarettes you smoke from it won’t be charged again.</span></section>
+      ${inv.everyDays ? `<div class="soft small" style="font-weight:600">You usually buy a pack every ${inv.everyDays} days. ${inv.left ? inv.left + ' cigarettes still left.' : ''}</div>` : ''}`;
+  } else {
+    body = `<div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="between"><span class="h3">${t('howStrong')}</span><span id="intensityVal" style="font-size:26px;font-weight:800;color:var(--accent);display:inline-block">${dr.intensity}<span class="small"> / 10</span></span></div>
       <div class="levels">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button data-a="draftLevel" data-v="${n}" aria-label="Intensity ${n}" style="background:${lvColor(n)}"></button>`).join('')}</div>
       <div class="between small"><span>${t('mild')}</span><span style="font-weight:500">Tap or drag</span><span>${t('intense')}</span></div></div>
     <div class="col" style="gap:10px"><span class="h3">${t('whatTriggered')}</span><div class="wrap">${L.TRIGGERS.map((x) => `<button class="chip ${dr.triggers.includes(x) ? 'on' : ''}" data-a="draftTrig" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
+    ${dr.triggers.length ? dr.triggers.map((tr) => planLine(d(), tr)).join('') : ''}
     <div class="col" style="gap:10px"><span class="h3">${t('feeling')}</span><div class="moods">${L.MOODS.map(([m, c]) => `<button class="${dr.mood === m ? 'on' : ''}" data-a="draftMood" data-v="${m}"><i style="background:${c}"></i>${m}</button>`).join('')}</div></div>
     <div class="col" style="gap:10px"><span class="h3">Where are you? <span class="small">(optional)</span></span><div class="wrap">${L.PLACES.map((x) => `<button class="chip ${dr.place === x ? 'on' : ''}" data-a="draftPlace" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
-    ${!isWin ? `<div class="card between" style="padding:12px 14px"><div class="seg" style="padding:3px;border-radius:12px"><button class="${dr.unit === 'khulla' ? 'on' : ''}" data-a="draftUnit" data-v="khulla" style="height:38px">${t('khulla')}</button><button class="${dr.unit === 'pack' ? 'on' : ''}" data-a="draftUnit" data-v="pack" style="height:38px">${t('pack')}</button></div>
-      <div class="stepper"><button data-a="draftQty" data-v="-1" aria-label="Fewer">−</button><b style="min-width:58px;text-align:center;font-size:15px;display:inline-block" data-bump="qty">${dr.qty} ${dr.unit === 'pack' ? (dr.qty === 1 ? 'pack' : 'packs') : dr.qty === 1 ? 'stick' : 'sticks'}</b><button class="plus" data-a="draftQty" data-v="1" aria-label="More">+</button></div></div>
-      <span class="small" style="margin-top:-6px">About ${M(cost)} spent · ${M(L.costPerCig(pr))} per cigarette</span>` : ''}
-    <div class="col" style="gap:10px"><div class="between"><span class="h3">When?</span><span class="small whenlbl" data-bump="when">${whenLabel(dr.ts || Date.now())}</span></div>
-      <div class="wrap">${[[0, 'Now'], [15, '15 min ago'], [60, '1 hour ago'], [180, '3 hours ago']].map(([m, l]) => { const on = m === 0 ? !dr.ts : dr.ts && dr.whenMin === m; return `<button class="chip ${on ? 'on' : ''}" data-a="draftWhen" data-v="${m}">${l}</button>`; }).join('')}
-      <label class="chip timepick ${dr.ts && !dr.whenMin ? 'on' : ''}">${ic('cal', 16)}<span>Pick date & time</span><input type="datetime-local" id="logtime" data-ch="draftTime" value="${toLocalInput(dr.ts || Date.now())}" max="${toLocalInput(Date.now())}" aria-label="Date and time of this entry"></label></div></div>
-    <div class="col" style="gap:6px"><label class="lbl" for="note">${t('note')}</label><input id="note" class="field" data-in="note" value="${esc(dr.note)}" placeholder="What happened? What helped?"></div>
-    <div class="col mt-auto" style="gap:10px">${editing ? '' : isWin ? `<button class="btn softbtn" data-a="saveAndSos">${ic('spark', 18)}${t('sos')}</button>` : `<button class="btn softbtn" data-a="startDelay">${ic('timer', 18)} Try a 10-minute delay first</button>`}
-      <button class="btn" data-a="saveLog">${editing ? 'Save changes' : isWin ? t('saveWin') : t('saveLog')}</button>${editing ? `<button class="btn ghost" style="color:var(--warn)" data-a="deleteDraft">${ic('trash', 18)} Delete this entry</button>` : ''}</div>
+    ${isSmoke ? `<section class="card col" style="gap:10px">
+      <div class="seg" style="padding:3px;border-radius:12px"><button class="${dr.source === 'pack' ? 'on' : ''}" data-a="draftSource" data-v="pack" style="height:38px">From my pack${inv.left ? ' (' + inv.left + ' left)' : ''}</button><button class="${dr.source !== 'pack' ? 'on' : ''}" data-a="draftSource" data-v="loose" style="height:38px">Bought it now</button></div>
+      <div class="between"><div class="seg" style="padding:3px;border-radius:12px"><button class="${dr.unit === 'khulla' ? 'on' : ''}" data-a="draftUnit" data-v="khulla" style="height:38px">${t('khulla')}</button><button class="${dr.unit === 'pack' ? 'on' : ''}" data-a="draftUnit" data-v="pack" style="height:38px">${t('pack')}</button></div>
+      ${stepper(dr.qty + ' ' + (dr.unit === 'pack' ? (dr.qty === 1 ? 'pack' : 'packs') : dr.qty === 1 ? 'stick' : 'sticks'))}</div>
+      <span class="small" style="font-weight:500">${dr.source === 'pack' ? (inv.left ? 'Already paid for when you bought the pack.' : 'No pack logged yet. Log “Bought a pack” first, or choose “Bought it now”.') : `About ${M(cost)} spent · ${M(L.costPerCig(pr))} per cigarette`}</span></section>` : ''}`;
+  }
+  return `<main class="screen" style="gap:14px">
+    <div class="between"><button class="icon-btn" data-a="back" aria-label="Close">${ic('close', 18, 2)}</button><span class="h3" style="font-size:16px">${editing ? 'Edit entry' : t('logMoment')}</span><span class="small" style="width:44px;text-align:right">${editing ? '' : new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>
+    <div class="seg">${seg('craving', t('beatCraving'))}${seg('smoke', t('smoked'))}${seg('buy', 'Bought pack')}</div>
+    ${body}
+    ${when}
+    <div class="col" style="gap:6px"><label class="lbl" for="note">${t('note')}</label><input id="note" class="field" data-in="note" value="${esc(dr.note)}" placeholder="${isBuy ? 'Where did you buy it?' : 'What happened? What helped?'}"></div>
+    <div class="col mt-auto" style="gap:10px">${editing || isBuy ? '' : isWin ? `<button class="btn softbtn" data-a="saveAndSos">${ic('spark', 18)}${t('sos')}</button>` : `<button class="btn softbtn" data-a="startDelay">${ic('timer', 18)} Try a 10-minute delay first</button>`}
+      <button class="btn" data-a="saveLog">${editing ? 'Save changes' : isWin ? t('saveWin') : isBuy ? 'Save purchase' : t('saveLog')}</button>${editing ? `<button class="btn ghost" style="color:var(--warn)" data-a="deleteDraft">${ic('trash', 18)} Delete this entry</button>` : ''}</div>
   </main>`;
 }
 export function commitLog(entry) {
   const pr = p(); const e = entry || S.ui.draft;
-  const cost = e.type === 'smoke' ? (e.unit === 'pack' ? e.qty * L.packPrice(pr) : e.qty * pr.stickPrice) : 0;
-  const rec = { id: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now() + Math.random()), ts: e.ts || Date.now(), type: e.type, intensity: e.intensity ?? 6, triggers: e.triggers || [], mood: e.mood || 'Okay', place: e.place || null, unit: e.unit || 'khulla', qty: e.type === 'smoke' ? e.qty || 1 : 0, packSize: pr.packSize || 20, cost, note: e.note || '', via: e.via || 'log' };
+  const cost = e.type === 'buy' ? (e.qty || 1) * L.packPrice(pr) : e.type === 'smoke' ? (e.source === 'pack' ? 0 : e.unit === 'pack' ? e.qty * L.packPrice(pr) : e.qty * pr.stickPrice) : 0;
+  const rec = { id: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now() + Math.random()), ts: e.ts || Date.now(), type: e.type, intensity: e.intensity ?? 6, triggers: e.triggers || [], mood: e.mood || 'Okay', place: e.place || null, unit: e.unit || 'khulla', qty: e.type === 'smoke' || e.type === 'buy' ? e.qty || 1 : 0, source: e.type === 'smoke' ? e.source || 'loose' : undefined, packSize: pr.packSize || 20, cost, note: e.note || '', via: e.via || 'log' };
   d().logs.push(rec); d().logs.sort((a, b) => a.ts - b.ts); L.frame(); tap(); persistNow();
   if (rec.type === 'smoke') { const v = L.velocity(d()); const lim = L.dailyLimit(d()); const today = L.smokedOn(d(), Date.now());
     if (v.high) notifyNow('Smoking faster than usual', `${v.recent} cigarettes in 2 hours. Try a 10-minute delay before the next one.`);
     else if (pr.goal === 'cut' && today === lim + 1) notifyNow('Over today’s limit', 'Tomorrow is a fresh start. Log cravings you beat tonight.'); }
-  checkMoneyMilestones(); schedule(d());
+  checkMoneyMilestones(); schedule(d()); updateWidget(d());
   return rec;
 }
 export function checkMoneyMilestones() {
@@ -171,7 +191,9 @@ function sos() {
       <button class="btn-sm" style="background:#fff;color:#15201A;height:48px;padding:0 24px" data-a="sos">${s.timer ? t('stop') : t('start')}</button>
     </div>
     ${pr.why ? `<div class="bubble reason" style="max-width:100%;align-self:stretch"><div class="eyebrow" style="margin-bottom:4px">Your reason</div><b>“${esc(pr.why)}”</b></div>` : ''}
-    <div class="grid2"><button class="btn ghost" data-a="startDelay">${ic('timer', 18)} Delay 10 min</button><button class="btn ghost" data-a="distract">${ic('spark', 18)} Distract me</button></div>
+    <div class="grid2"><button class="btn ghost" data-a="startDelay">${ic('timer', 18)} Delay 10 min</button><button class="btn ghost" data-a="go" data-v="surf">${ic('wave', 18)} Urge surfing</button></div>
+    <button class="btn ghost" data-a="distract">${ic('spark', 18)} Distract me</button>
+    ${(() => { const tops = L.triggerCounts(d()).slice(0, 3).map((x) => x.name).filter((tr) => L.planFor(d(), tr)); return tops.length ? `<div class="col" style="gap:8px">${tops.map((tr) => planLine(d(), tr)).join('')}</div>` : ''; })()}
     <div class="list">${contacts.map((c) => `<a class="item" href="tel:${esc(c.phone)}">${ic('phone', 18)} Call ${esc(c.name)}<span class="small">${esc(c.phone)}</span></a>`).join('')}
       <a class="item" href="tel:1132">${ic('phone', 18)} Nepal quit-tobacco hotline<span class="small">1132</span></a>
       <button class="item" data-a="go" data-v="support">Add someone to call ${ic('chev', 18)}</button></div>
@@ -212,13 +234,13 @@ function history() {
   const logs = d().logs.filter((l) => l.ts >= L.dayStart(now) - (days - 1) * L.DAY && (f === 'all' || l.type === f)).sort((a, b) => b.ts - a.ts);
   const groups = {}; logs.forEach((l) => { const k = L.dayStart(l.ts); (groups[k] = groups[k] || []).push(l); });
   const label = (ts) => (ts === L.dayStart(now) ? 'Today' : ts === L.dayStart(now - L.DAY) ? 'Yesterday' : new Date(ts).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }));
-  const row = (l) => { const smoke = l.type === 'smoke';
-    return `<div class="hrow ${S.ui.flash === l.id ? 'flash' : ''}" data-id="${l.id}"><span class="hbg edit" aria-hidden="true">${ic('journal', 18)} Edit</span><span class="hbg del" aria-hidden="true">Delete ${ic('trash', 18)}</span><div class="hfront"><span class="hdot ${smoke ? 'smoke' : 'win'}" aria-hidden="true">${ic(smoke ? 'close' : 'check', 14, 3)}</span>
-      <button class="hmain" data-a="editLog" data-v="${l.id}" aria-label="Edit entry"><b>${smoke ? (l.unit === 'pack' ? `${l.qty} pack${l.qty > 1 ? 's' : ''}` : `${l.qty} cigarette${l.qty > 1 ? 's' : ''}`) : 'Craving beaten'}</b>
-        <span class="small" style="font-weight:500">${new Date(l.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${(l.triggers || []).length ? ' · ' + esc(l.triggers.join(', ')) : ''}${smoke && l.cost ? ' · ' + M(l.cost) : ''}</span></button>
+  const row = (l) => { const smoke = l.type === 'smoke'; const buy = l.type === 'buy';
+    return `<div class="hrow ${S.ui.flash === l.id ? 'flash' : ''}" data-id="${l.id}"><span class="hbg edit" aria-hidden="true">${ic('journal', 18)} Edit</span><span class="hbg del" aria-hidden="true">Delete ${ic('trash', 18)}</span><div class="hfront"><span class="hdot ${smoke ? 'smoke' : buy ? 'buy' : 'win'}" aria-hidden="true">${ic(smoke ? 'close' : buy ? 'money' : 'check', 14, 3)}</span>
+      <button class="hmain" data-a="editLog" data-v="${l.id}" aria-label="Edit entry"><b>${buy ? `Bought ${l.qty} pack${l.qty > 1 ? 's' : ''}` : smoke ? (l.unit === 'pack' ? `${l.qty} pack${l.qty > 1 ? 's' : ''}` : `${l.qty} cigarette${l.qty > 1 ? 's' : ''}`) + (l.source === 'pack' ? ' · from pack' : '') : 'Craving beaten'}</b>
+        <span class="small" style="font-weight:500">${new Date(l.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${(l.triggers || []).length ? ' · ' + esc(l.triggers.join(', ')) : ''}${(smoke || buy) && l.cost ? ' · ' + M(l.cost) : ''}</span></button>
       <button class="icon-btn" data-a="undoLog" data-v="${l.id}" aria-label="Delete entry">${ic('trash', 18)}</button></div></div>`; };
   return `<main class="screen"><div class="row"><button class="icon-btn" data-a="back" aria-label="Back">${ic('back', 18, 2)}</button><h1 class="h2 grow" style="font-size:20px">History</h1></div>
-    <div class="seg"><button class="${f === 'all' ? 'on' : ''}" data-a="histFilter" data-v="all">All</button><button class="${f === 'smoke' ? 'on' : ''}" data-a="histFilter" data-v="smoke">Cigarettes</button><button class="${f === 'craving' ? 'on' : ''}" data-a="histFilter" data-v="craving">Cravings</button></div>
+    <div class="seg"><button class="${f === 'all' ? 'on' : ''}" data-a="histFilter" data-v="all">All</button><button class="${f === 'smoke' ? 'on' : ''}" data-a="histFilter" data-v="smoke">Cigarettes</button><button class="${f === 'craving' ? 'on' : ''}" data-a="histFilter" data-v="craving">Cravings</button><button class="${f === 'buy' ? 'on' : ''}" data-a="histFilter" data-v="buy">Packs</button></div>
     <span class="small" style="font-weight:500">Tap an entry to edit it (including the time). Swipe right to edit, swipe left to delete. You can restore it right after.</span>
     ${Object.keys(groups).length ? Object.keys(groups).sort((a, b) => b - a).map((k) => `<section class="card col" style="gap:2px;padding:8px 14px"><div class="between" style="padding:6px 0"><span class="h3" style="font-size:14px">${label(+k)}</span><span class="small">${L.smokedOn(d(), +k)} smoked · ${groups[k].filter((l) => l.type === 'craving').length} beaten</span></div>${groups[k].map(row).join('')}</section>`).join('') : '<div class="card sub">Nothing logged in this period.</div>'}
     <button class="btn ghost" data-a="histMore">Show older entries</button>
@@ -231,7 +253,8 @@ register({
     toggleLang() { p().lang = getLang() === 'ne' ? 'en' : 'ne'; persist(); render(); },
     togglePrivacy() { p().privacy = !p().privacy; persist(); render(); },
     openLog() { S.ui.draft = newDraft(); go('log'); },
-    draftType(v) { S.ui.draft.type = v; render(); },
+    draftType(v) { const dr = S.ui.draft; dr.type = v; dr.qty = 1; if (v === 'smoke') dr.source = null; render(); },
+    draftSource(v) { S.ui.draft.source = v; tap(); render(); },
     draftLevel(v) { S.ui.draft.intensity = Number(v); render(); },
     draftTrig(v) { const x = S.ui.draft; x.triggers = x.triggers.includes(v) ? x.triggers.filter((y) => y !== v) : x.triggers.concat(v); render(); },
     draftMood(v) { S.ui.draft.mood = v; render(); },
@@ -242,19 +265,21 @@ register({
       const dr = S.ui.draft; const editing = dr && dr.editId;
       if (editing) { const old = d().logs.find((l) => l.id === dr.editId); d().logs = d().logs.filter((l) => l.id !== dr.editId); const r = commitLog({ ...dr, ts: dr.ts || (old ? old.ts : Date.now()) }); S.ui.draft = null; S.ui.flash = r.id; back(); return toast('Entry updated · ' + whenLabel(r.ts)); }
       const r = commitLog(); S.ui.route = 'home'; S.ui.history = []; S.ui.navDir = 'back'; window.scrollTo(0, 0); render();
+      if (r.type === 'buy') return toast(`Pack logged · ${L.inventory(d()).left} cigarettes in stock`, 6000, { a: 'undoLog', v: r.id, label: 'Undo' });
       if (r.type === 'craving') celebrate('+25 XP'); toast((r.type === 'craving' ? 'Craving beaten. +25 XP' : 'Logged. No judgement.') + (Date.now() - r.ts > 5 * L.MIN ? ' · ' + whenLabel(r.ts) : ''), 6000, { a: 'undoLog', v: r.id, label: 'Undo' });
     },
-    undoLog(id) { const l = d().logs.find((x) => x.id === id); if (!l) return; d().logs = d().logs.filter((x) => x.id !== id); S.ui.lastDeleted = l; persistNow(); schedule(d()); toast('Removed', 5000, { a: 'restoreLog', label: 'Restore' }); },
-    restoreLog() { const l = S.ui.lastDeleted; if (!l) return; d().logs.push(l); d().logs.sort((a, b) => a.ts - b.ts); S.ui.lastDeleted = null; persistNow(); schedule(d()); toast('Restored'); },
-    editLog(id) { const l = d().logs.find((x) => x.id === id); if (!l) return; S.ui.draft = { type: l.type, intensity: l.intensity ?? 6, triggers: [...(l.triggers || [])], mood: l.mood || 'Okay', place: l.place || null, unit: l.unit || 'khulla', qty: l.qty || 1, note: l.note || '', editId: l.id, ts: l.ts, whenMin: 0 }; go('log'); },
+    undoLog(id) { const l = d().logs.find((x) => x.id === id); if (!l) return; d().logs = d().logs.filter((x) => x.id !== id); S.ui.lastDeleted = l; persistNow(); schedule(d()); updateWidget(d()); toast('Removed', 5000, { a: 'restoreLog', label: 'Restore' }); },
+    restoreLog() { const l = S.ui.lastDeleted; if (!l) return; d().logs.push(l); d().logs.sort((a, b) => a.ts - b.ts); S.ui.lastDeleted = null; persistNow(); schedule(d()); updateWidget(d()); toast('Restored'); },
+    editLog(id) { const l = d().logs.find((x) => x.id === id); if (!l) return; S.ui.draft = { type: l.type, intensity: l.intensity ?? 6, triggers: [...(l.triggers || [])], mood: l.mood || 'Okay', place: l.place || null, unit: l.unit || 'khulla', qty: l.qty || 1, note: l.note || '', source: l.source || (l.type === 'smoke' ? 'loose' : undefined), editId: l.id, ts: l.ts, whenMin: 0 }; go('log'); },
     deleteDraft() { const id = S.ui.draft && S.ui.draft.editId; S.ui.draft = null; back(); if (id) A.undoLog(id); },
     draftWhen(v) { const m = Number(v); const dr = S.ui.draft; if (!m) { dr.ts = null; dr.whenMin = 0; } else { dr.ts = Date.now() - m * L.MIN; dr.whenMin = m; } S.ui.bump = 'when'; tap(); render(); },
     draftTime(v) { const dr = S.ui.draft; const ts = new Date(v).getTime(); if (!v || !isFinite(ts)) return; if (ts > Date.now()) { toast('That time is in the future. Using now.'); dr.ts = null; } else { dr.ts = ts; } dr.whenMin = 0; S.ui.bump = 'when'; render(); },
     ringCycle() { S.ui.ringMode = ((S.ui.ringMode || 0) + 1) % 3; S.ui.bump = 'ring'; tap(); render(); },
     quickClose() { closeQuick(); },
     quickFull() { closeQuick(); A.openLog(); },
+    quickBuy() { closeQuick(); S.ui.draft = { ...newDraft('buy'), qty: 1 }; go('log'); },
     quickCraving() { closeQuick(); const r = commitLog({ type: 'craving', intensity: 6, triggers: [], mood: 'Okay', note: '', via: 'quick' }); render(); celebrate('+25 XP'); toast('Craving beaten. +25 XP', 6000, { a: 'undoLog', v: r.id, label: 'Undo' }); },
-    quickSmoke() { closeQuick(); const r = commitLog({ type: 'smoke', qty: 1, unit: 'khulla', intensity: 6, triggers: [], mood: 'Okay', note: '', via: 'quick' }); render(); toast('Logged 1 cigarette.', 6000, { a: 'undoLog', v: r.id, label: 'Undo' }); },
+    quickSmoke() { closeQuick(); const src = L.inventory(d()).left > 0 ? 'pack' : 'loose'; const r = commitLog({ type: 'smoke', qty: 1, unit: 'khulla', source: src, intensity: 6, triggers: [], mood: 'Okay', note: '', via: 'quick' }); render(); toast(src === 'pack' ? `Logged 1 · ${L.inventory(d()).left} left in your pack` : 'Logged 1 cigarette.', 6000, { a: 'undoLog', v: r.id, label: 'Undo' }); },
     histFilter(v) { S.ui.histFilter = v; render(); },
     histMore() { S.ui.histDays = (S.ui.histDays || 7) + 14; render(); },
     saveAndSos() { commitLog(); S.ui.route = 'sos'; S.ui.history = ['home']; render(); sosToggle(); },

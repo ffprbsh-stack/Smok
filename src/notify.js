@@ -18,12 +18,13 @@ export function plan(data, now = Date.now()) {
   const priv = p.privacy; const list = []; let id = 100;
   const inactive = now - (data.lastOpen || now) > 3 * L.DAY;
   const level = inactive ? 'low' : p.notifyLevel || 'normal';
-  const add = (when, title, body, kind) => { if (when.getTime() > now + 60e3 && !quiet(p, when)) list.push({ id: id++, title: priv ? 'Breavo' : title, body: priv ? 'You have a new update.' : body, at: when, kind }); };
+  const add = (when, title, body, kind) => { if (when.getTime() > now + 60e3 && !quiet(p, when)) list.push({ id: id++, title: priv ? 'Breavo' : title, body: priv ? 'You have a new update.' : body, at: when, kind, actions: ['risk', 'stress', 'evening', 'missed', 'streak'].includes(kind) }); };
   for (let d = 0; d < 2; d++) {
     if (p.morningReport && level !== 'low') add(at(d, (p.wakeHour ?? 7), 30), 'Good morning', d === 0 ? dailyReport(data, now) : `Today's limit: ${L.dailyLimit(data, now + L.DAY)}. You've got this.`, 'morning');
     add(at(d, p.reminderHour ?? 20), 'Evening summary', 'How did today go? Log any cravings you beat and fill your check-in.', 'evening');
     if (level === 'low') continue;
-    if (p.riskAlerts) L.riskHours(data, level === 'high' ? 3 : 2).forEach((h) => add(at(d, h === 0 ? 23 : h - 1, 50), 'High-risk time soon', 'Your usual smoking time starts in 10 minutes. Ready with a plan? Tap for SOS.', 'risk'));
+    const topT = (L.triggerCounts(data)[0] || {}).name; const pl = topT && L.planFor(data, topT);
+    if (p.riskAlerts) L.riskHours(data, level === 'high' ? 3 : 2).forEach((h) => add(at(d, h === 0 ? 23 : h - 1, 50), 'High-risk time soon', pl ? `Your plan: if ${topT.toLowerCase()}, then ${pl.then}.` : 'Your usual smoking time starts in 10 minutes. Ready with a plan? Tap for SOS.', 'risk'));
     if (p.checkins) add(at(d, 15), 'Quick check-in', 'Stress levels okay? A 1-minute breathing session can help.', 'stress');
     if (p.goal === 'cut' && level === 'high') add(at(d, 12, 30), 'Reduction reminder', `Today's limit is ${L.dailyLimit(data, now + d * L.DAY)}. Space them out.`, 'reduce');
     const st = L.stats(data, now);
@@ -41,7 +42,15 @@ export function plan(data, now = Date.now()) {
   return list.sort((a, b) => a.at - b.at).slice(0, 40);
 }
 
+// Buttons shown on reminder notifications: log without hunting for the app.
+let typesReady = false;
+export async function registerActions() {
+  if (!native || typesReady) return;
+  try { await LocalNotifications.registerActionTypes({ types: [{ id: 'LOG', actions: [{ id: 'craving', title: 'I beat a craving' }, { id: 'smoke', title: 'I smoked 1' }, { id: 'sos', title: 'Open SOS' }] }] }); typesReady = true; } catch (e) {}
+}
+
 export async function schedule(data, ask = false) {
+  await registerActions();
   if (!native) return { ok: false, reason: 'browser' };
   try {
     const pending = await LocalNotifications.getPending();
@@ -50,7 +59,7 @@ export async function schedule(data, ask = false) {
     let perm = await LocalNotifications.checkPermissions();
     if (perm.display !== 'granted' && ask) perm = await LocalNotifications.requestPermissions();
     if (perm.display !== 'granted') return { ok: false, reason: 'permission' };
-    await LocalNotifications.schedule({ notifications: list.map((n) => ({ id: n.id, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true }, extra: { kind: n.kind } })) });
+    await LocalNotifications.schedule({ notifications: list.map((n) => ({ id: n.id, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true }, extra: { kind: n.kind }, ...(n.actions ? { actionTypeId: 'LOG' } : {}) })) });
     return { ok: true, count: list.length };
   } catch (e) { console.warn('Notifications unavailable', e); return { ok: false, reason: String(e) }; }
 }

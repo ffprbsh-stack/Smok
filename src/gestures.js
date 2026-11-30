@@ -87,6 +87,7 @@ export function openQuick() {
   el.innerHTML = `<div class="qback" data-a="quickClose"></div><div class="qmenu" role="menu" aria-label="Quick log">
     ${item('quickCraving', 'I beat a craving', 'Log a win now', 'win')}
     ${item('quickSmoke', 'I smoked 1', 'Loose cigarette, now', 'smoke')}
+    ${item('quickBuy', 'Bought a pack', 'Track your stock and spending', 'buy')}
     ${item('quickFull', 'Full log…', 'Triggers, mood, time', 'full')}</div>`;
 }
 export function closeQuick() { const el = document.getElementById('quick-root'); if (el) { el.classList.add('closing'); setTimeout(() => { el.innerHTML = ''; el.classList.remove('closing'); }, motionOff() ? 0 : 160); } }

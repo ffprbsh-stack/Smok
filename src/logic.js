@@ -84,6 +84,7 @@ export const costPerCig = (p) => packPrice(p) / (p.packSize || 20);
 export const startTs = (data) => (data.profile.startDate ? new Date(data.profile.startDate + 'T00:00:00').getTime() : Date.now());
 export const smokes = (data) => data.logs.filter((l) => l.type === 'smoke');
 export const cravings = (data) => data.logs.filter((l) => l.type === 'craving');
+export const urgeLogs = (data) => data.logs.filter((l) => l.type === 'smoke' || l.type === 'craving');
 export function dayStart(ts) { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); }
 export const dayKey = (ts) => new Date(dayStart(ts)).toISOString().slice(0, 10);
 export const ymd = (ts) => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -103,7 +104,7 @@ function dayMap(data) {
   _dm = { sig, map, ref: data, frame: _frameId }; return map;
 }
 export function smokedOn(data, ts) { return dayMap(data).get(dayStart(ts)) || 0; }
-export function spentBetween(data, from, to) { let n = 0; for (const l of data.logs) if (l.type === 'smoke' && l.ts >= from && l.ts < to) n += l.cost || 0; return n; }
+export function spentBetween(data, from, to) { let n = 0; for (const l of data.logs) if ((l.type === 'smoke' || l.type === 'buy') && l.ts >= from && l.ts < to) n += l.cost || 0; return n; }
 
 export function lastSmokeTs(data, now = Date.now()) {
   const start = startTs(data);
@@ -119,8 +120,9 @@ export function splitDuration(ms) {
 export function baseLimit(data, now = Date.now()) {
   const p = data.profile;
   if (p.goal === 'stop') return now >= startTs(data) ? 0 : p.perDay;
+  const weeks = p.taperWeeks || 6;
   const week = Math.floor((now - startTs(data)) / (7 * DAY));
-  return Math.max(0, Math.round(p.perDay * (1 - (week + 1) / 6)));
+  return Math.max(0, Math.round(p.perDay * (1 - (week + 1) / weeks)));
 }
 // Dynamic target: if the user went over on 3+ of the last 7 days, ease the target so it stays achievable.
 export function struggle(data, now = Date.now()) {
@@ -143,7 +145,55 @@ export function roadmap(data) {
     { when: 'Week 3–4', title: 'Getting easier', text: 'Cravings get less frequent. Watch out for overconfidence: "just one" is the biggest risk.', date: s + 14 * DAY },
     { when: 'Month 2–3', title: 'New normal', text: 'Keep logging the occasional craving and spend your savings on something you want.', date: s + 30 * DAY }
   ];
-  return [0, 1, 2, 3, 4, 5].map((w) => ({ when: 'Week ' + (w + 1), title: Math.max(0, Math.round(p.perDay * (1 - (w + 1) / 6))) + ' a day', text: w === 5 ? 'Your quit week. Zero cigarettes.' : 'Daily limit for this week.', date: s + w * 7 * DAY }));
+  const W = p.taperWeeks || 6;
+  return Array.from({ length: W }, (_, w) => ({ when: 'Week ' + (w + 1), title: Math.max(0, Math.round(p.perDay * (1 - (w + 1) / W))) + ' a day', text: w === W - 1 ? 'Your quit week. Zero cigarettes.' : 'Daily limit for this week.', date: s + w * 7 * DAY }));
+}
+
+// ---------- clinical: Fagerström Test for Nicotine Dependence (FTND) ----------
+export const FTND = [
+  { q: 'How soon after waking do you smoke your first cigarette?', a: [['Within 5 minutes', 3], ['6–30 minutes', 2], ['31–60 minutes', 1], ['After 60 minutes', 0]] },
+  { q: 'Is it hard to not smoke where it is forbidden (temple, hospital, bus, cinema)?', a: [['Yes', 1], ['No', 0]] },
+  { q: 'Which cigarette would you hate most to give up?', a: [['The first one in the morning', 1], ['Any other', 0]] },
+  { q: 'How many cigarettes a day do you smoke?', a: [['10 or fewer', 0], ['11–20', 1], ['21–30', 2], ['31 or more', 3]] },
+  { q: 'Do you smoke more in the first hours after waking than the rest of the day?', a: [['Yes', 1], ['No', 0]] },
+  { q: 'Do you smoke even when you are so ill you are in bed most of the day?', a: [['Yes', 1], ['No', 0]] }
+];
+export function ftndLevel(score) {
+  if (score === null || score === undefined) return null;
+  if (score <= 2) return { label: 'Very low', weeks: 4, note: 'Your body is only lightly dependent. Habits and triggers matter most, so coping plans will be your strongest tool.' };
+  if (score <= 4) return { label: 'Low', weeks: 5, note: 'Mild physical dependence. A steady 5-week taper plus coping plans should work well.' };
+  if (score === 5) return { label: 'Moderate', weeks: 6, note: 'Moderate dependence. Expect some withdrawal; a 6-week taper and daily SOS practice help.' };
+  if (score <= 7) return { label: 'High', weeks: 8, note: 'High dependence. A slower 8-week taper is gentler. Nicotine replacement (gum or patches) can improve your chances, so talk to a doctor.' };
+  return { label: 'Very high', weeks: 10, note: 'Very high dependence. Use a slow 10-week plan and please talk to a doctor about nicotine replacement or other treatment; you deserve that support.' };
+}
+
+// ---------- if-then coping plans (implementation intentions) ----------
+export const PLAN_IDEAS = {
+  'Stress': 'take 6 slow breaths and step outside for 2 minutes', 'Chiya break': 'hold the cup in my smoking hand and drink it somewhere new',
+  'After dal bhat': 'brush my teeth or chew saunf straight away', 'Friends & gaff': 'keep a drink in my hand and tell them I’m quitting',
+  'Alcohol': 'stick to one drink and keep my hands busy', 'Boredom': 'open the Breavo SOS or text a friend', 'Work break': 'take a short walk instead of going to the smoking spot',
+  'Driving': 'chew gum and play music', 'Coffee': 'switch to tea for this week', 'Waking up': 'drink a glass of water and shower before anything else'
+};
+export const planFor = (data, trigger) => (data.plans || []).find((x) => x.trigger === trigger) || null;
+
+// ---------- pack tracking & buying patterns ----------
+export function inventory(data) {
+  let bought = 0, used = 0; const buys = [];
+  for (const l of data.logs) {
+    if (l.type === 'buy') { bought += (l.qty || 1) * (l.packSize || 20); buys.push(l.ts); }
+    else if (l.type === 'smoke' && l.source === 'pack') used += sticks(l);
+  }
+  const gaps = []; for (let i = 1; i < buys.length; i++) gaps.push(buys[i] - buys[i - 1]);
+  const last = buys.length ? buys[buys.length - 1] : null;
+  return { left: Math.max(0, bought - used), bought, used, buys: buys.length, everyDays: gaps.length ? Math.round((avg(gaps) / DAY) * 10) / 10 : null, lastBuy: last };
+}
+
+// ---------- outcome check-ins (week 1, 4, 12) ----------
+export const OUTCOME_WEEKS = [1, 4, 12];
+export function outcomeDue(data, now = Date.now()) {
+  const done = new Set((data.outcomes || []).map((o) => o.week));
+  for (const w of [...OUTCOME_WEEKS].reverse()) if (now >= startTs(data) + w * 7 * DAY && !done.has(w)) return w;
+  return null;
 }
 
 // ---------- tracking stats ----------
@@ -195,7 +245,7 @@ export function heatmap(data, type = 'smoke') {
   data.logs.filter((l) => l.type === type).forEach((l) => { const d = new Date(l.ts); g[d.getDay()][d.getHours()] += type === 'smoke' ? sticks(l) : 1; });
   return g;
 }
-export function hourHistogram(data) { const h = new Array(24).fill(0); data.logs.forEach((l) => (h[new Date(l.ts).getHours()] += 1)); return h; }
+export function hourHistogram(data) { const h = new Array(24).fill(0); urgeLogs(data).forEach((l) => (h[new Date(l.ts).getHours()] += 1)); return h; }
 export function weekdayHistogram(data) { const h = new Array(7).fill(0); smokes(data).forEach((l) => (h[new Date(l.ts).getDay()] += sticks(l))); return h; }
 export function monthHistogram(data) { const h = new Array(12).fill(0); smokes(data).forEach((l) => (h[new Date(l.ts).getMonth()] += sticks(l))); return h; }
 export function patterns(data) {
@@ -210,7 +260,7 @@ export function patterns(data) {
 }
 export function triggerCounts(data, type, from = 0, to = Infinity) {
   const counts = {};
-  data.logs.filter((l) => (!type || l.type === type) && l.ts >= from && l.ts < to).forEach((l) => (l.triggers || []).forEach((t) => (counts[t] = (counts[t] || 0) + 1)));
+  urgeLogs(data).filter((l) => (!type || l.type === type) && l.ts >= from && l.ts < to).forEach((l) => (l.triggers || []).forEach((t) => (counts[t] = (counts[t] || 0) + 1)));
   const total = sum(Object.values(counts));
   return Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n, pct: total ? Math.round((n / total) * 100) : 0 }));
 }
@@ -262,7 +312,7 @@ export function riskAlert(data, now = Date.now()) {
   return null;
 }
 export function forecast(data, now = Date.now()) {
-  if (data.logs.length < 3) return null;
+  if (urgeLogs(data).length < 3) return null;
   const h = hourHistogram(data); const max = Math.max(...h); if (max < 2) return null;
   const top0 = new Date(now); top0.setMinutes(0, 0, 0);
   for (let i = 0; i < 24; i++) {
@@ -286,16 +336,16 @@ export function pattern(data) {
 }
 export function correlation(data, key, values) {
   return values.map((v) => {
-    const logs = data.logs.filter((l) => (key === 'trigger' ? (l.triggers || []).includes(v) : l[key] === v));
+    const logs = urgeLogs(data).filter((l) => (key === 'trigger' ? (l.triggers || []).includes(v) : l[key] === v));
     const sm = logs.filter((l) => l.type === 'smoke').length, cr = logs.filter((l) => l.type === 'craving').length;
     return { value: v, smoked: sm, resisted: cr, resistRate: sm + cr ? Math.round((cr / (sm + cr)) * 100) : null, intensity: logs.length ? Math.round(avg(logs.map((l) => l.intensity || 0)) * 10) / 10 : null };
   }).filter((r) => r.smoked + r.resisted > 0);
 }
 export function stressLink(data) {
   const stressed = (l) => (l.triggers || []).includes('Stress') || l.mood === 'Anxious' || l.mood === 'Low';
-  const a = data.logs.filter(stressed), b = data.logs.filter((l) => !stressed(l));
+  const all = urgeLogs(data); const a = all.filter(stressed), b = all.filter((l) => !stressed(l));
   const rate = (arr) => (arr.length ? Math.round((arr.filter((l) => l.type === 'smoke').length / arr.length) * 100) : null);
-  return { stressedRate: rate(a), calmRate: rate(b), n: data.logs.length };
+  return { stressedRate: rate(a), calmRate: rate(b), n: all.length };
 }
 export function anomalies(data, now = Date.now()) {
   const days = []; for (let i = 0; i < 30; i++) { const ts = dayStart(now - i * DAY); days.push({ ts, spent: spentBetween(data, ts, ts + DAY), smoked: smokedOn(data, ts) }); }
@@ -364,7 +414,7 @@ export function twin(data) {
 export function xp(data, now = Date.now()) {
   const st = stats(data, now);
   const parts = {
-    logs: data.logs.length * 10, cravings: cravings(data).length * 25,
+    logs: urgeLogs(data).length * 10, cravings: cravings(data).length * 25,
     smokeFree: Math.min(2000, Math.floor(sum(runs(data, now).map((r) => r.ms)) / HOUR) * 2),
     challenges: Object.keys(data.challengesDone || {}).length * 50,
     journal: data.journal.length * 15, breathing: data.breathing.length * 10,

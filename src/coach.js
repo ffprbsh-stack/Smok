@@ -14,6 +14,9 @@ const PLACE_WORDS = [[/home|ghar|घर/, 'Home'], [/office|work/, 'Work'], [/te
 
 export function parseLog(text, now = Date.now()) {
   const raw = text.trim(); let t = raw.toLowerCase().replace(/[०-९]/g, (d) => NE_DIGITS[d]);
+  if (/\b(bought|buy|purchased|kine|kinen|kinyo)\b|किनें|किने/.test(t) && /\bpack(et)?s?\b|\bbox(es)?\b|प्याकेट|पाकेट/.test(t)) {
+    const mm = t.match(/(\d+)/); return { type: 'buy', qty: mm ? Math.max(1, Math.min(20, +mm[1])) : /\btwo\b|dui/.test(t) ? 2 : 1, triggers: [], ts: now, note: raw.slice(0, 200), via: 'coach' };
+  }
   const smokeWord = /\b(smoked|smoke|had|lit|light(ed)? up|puffed|took)\b|पिएँ|पिए|खाएँ|चुरोट|cigarette|cig|sutta|churot|pie\b|piye/.test(t);
   const cravingWord = /crav|urge|resist|didn'?t smoke|did not smoke|skipped|beat (a|the|my)|तलतल|मन लाग/.test(t);
   if (!smokeWord && !cravingWord) return null;
@@ -44,6 +47,7 @@ export function parseLog(text, now = Date.now()) {
 }
 
 export function describeLog(l) {
+  if (l.type === 'buy') return `Logged ${l.qty} pack${l.qty > 1 ? 's' : ''} bought (${L.money(l.cost)}). Cigarettes you smoke from it won't be charged twice.`;
   const when = new Date(l.ts).toLocaleString([], { weekday: L.dayKey(l.ts) === L.dayKey(Date.now()) ? undefined : 'short', hour: 'numeric', minute: '2-digit' });
   if (l.type === 'craving') return `Logged a craving you beat at ${when}` + (l.triggers.length ? ` (${l.triggers.join(', ').toLowerCase()})` : '') + '. Nice work.';
   const what = l.unit === 'pack' ? `${l.qty} pack${l.qty > 1 ? 's' : ''}` : `${l.qty} cigarette${l.qty > 1 ? 's' : ''}`;
@@ -86,7 +90,8 @@ export function strategy(data) {
   const lines = [p.goal === 'cut' ? `Plan: cut from ${p.perDay} a day to zero over 6 weeks. Today's limit is ${L.dailyLimit(data)}.` : `Plan: stop completely from ${new Date(L.startTs(data)).toDateString()}.`];
   if (pat) lines.push(`Protect ${L.fmtHour(pat.window[0])}–${L.fmtHour(pat.window[1])}: that is when you smoke most.`);
   if (trig) lines.push(`Main trigger to break: ${trig.name.toLowerCase()}.`);
-  lines.push('For every craving: SOS breathing → water → 10-minute delay → log it.');
+  for (const x of (data.plans || []).slice(0, 3)) lines.push(`If ${x.trigger.toLowerCase()}, then ${x.then}.`);
+  lines.push('For every craving: SOS breathing or urge surfing → water → 10-minute delay → log it.');
   if (p.why) lines.push(`Remember why: “${p.why}”`);
   return lines.join('\n');
 }
@@ -116,6 +121,7 @@ export function reply(text, data) {
   if (text === 'Distract me' || /distract/.test(t)) return DISTRACT[Math.floor(Math.random() * DISTRACT.length)];
   if (/daily report|today report|how did i do|report/.test(t) && !/week/.test(t)) return dailyReport(data);
   if (/week|assessment|progress/.test(t)) return weeklyAssessment(data);
+  if (/my plans?|coping|if.?then/.test(t)) { const pl = data.plans || []; return pl.length ? 'Your if-then plans:\n' + pl.map((x) => `• If ${x.trigger.toLowerCase()}, then ${x.then}.`).join('\n') : 'You have no if-then plans yet. Open More → Coping plans and add one for your top trigger.'; }
   if (/strategy|plan|roadmap/.test(t)) return strategy(data);
   if (/why did i (slip|smoke|relapse)|relapse|analy/.test(t)) return relapseAnalysis(data);
   if (/tip|advice|recommend|help me/.test(t)) return recommendations(data).slice(0, 3).map((r) => '• ' + r).join('\n');

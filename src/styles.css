@@ -353,3 +353,22 @@ nav.tabs .fab::after { content: ''; position: absolute; inset: -2px; border-radi
 /* active tab pill */
 nav.tabs button.on svg { background: var(--soft); border-radius: 12px; padding: 4px 14px; box-sizing: content-box; margin: -4px -14px; }
 .levels, .levels *, .hrow, .hrow *, nav.tabs, .ringbtn, #quick-root { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* ---------- care tools ---------- */
+.planline { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; color: var(--ink); }
+.planline svg { flex-shrink: 0; margin-top: 2px; color: var(--accent); }
+.sosbg .planline { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); color: #fff; }
+.wave-wrap { margin: 0 -20px; overflow: hidden; }
+.wv { transition: d .8s ease; }
+.wv.w1 { animation: waveMove 6s ease-in-out infinite; } .wv.w2 { animation: waveMove 4.5s ease-in-out infinite reverse; } .wv.w3 { animation: waveMove 3.5s ease-in-out infinite; }
+@keyframes waveMove { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-25px); } }
+.surfbar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.surfbar i { height: 4px; border-radius: 2px; background: rgba(255,255,255,.15); position: relative; overflow: hidden; }
+.surfbar i.done { background: var(--ring); }
+.surfbar i.now::after { content: ''; position: absolute; inset: 0; background: var(--ring); transform-origin: left; animation: fillbar var(--d) linear forwards; }
+@keyframes fillbar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.surf-title { animation: cardIn .5s var(--ease-out) both; }
+.surf-text { color: #D5E2DB; font-size: 17px; line-height: 1.55; animation: cardIn .6s .1s var(--ease-out) both; }
+
+.hdot.buy { background: #8A6420; }
+#quick-root .qa.buy { background: #8A6420; animation-delay: .02s; }

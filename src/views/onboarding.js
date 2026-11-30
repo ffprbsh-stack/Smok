@@ -5,7 +5,7 @@ import { hashPin } from '../backup.js';
 import { schedule } from '../notify.js';
 import { Capacitor } from '@capacitor/core';
 
-function top(step, total = 4) {
+function top(step, total = 5) {
   return `<div class="row">${step > 0 ? `<button class="icon-btn" data-a="onbBack" aria-label="Back">${ic('back', 18, 2)}</button>` : '<b class="logo">Breavo</b>'}
     <div class="progress-top"><i style="width:${((step + 1) / total) * 100}%"></i></div><span class="small">${step + 1} of ${total}</span></div>`;
 }
@@ -75,8 +75,9 @@ function onboarding() {
       <div class="soft col" style="gap:4px"><span class="eyebrow">So far</span><span style="font-size:15px;font-weight:700;line-height:1.45">About ${L.money((p.yearsSmoked || 0) * 365 * p.perDay * L.costPerCig(p))} spent on cigarettes over ${p.yearsSmoked} years.</span><span class="small" style="font-weight:500">An estimate from your current brand and daily amount.</span></div>
       <button class="btn mt-auto" data-a="onbNext">Continue</button></main>`;
   }
+  if (step === 3) return ftndScreen(top(3), 'onbNext');
   const reasons = [['Health', 'heart'], ['Family', 'family'], ['Money', 'money'], ['Fitness', 'run'], ['Fresh breath', 'wave'], ['Feel free', 'star']];
-  return `<main class="screen">${top(3)}
+  return `<main class="screen">${top(4)}
     <div class="col"><h1 class="h1">Why are you quitting?</h1><span class="sub">Your coach shows you this when a craving hits.</span></div>
     <div class="grid3" style="gap:8px">${reasons.map(([r, i]) => { const on = p.reasons.includes(r);
       return `<button data-a="toggleReason" data-v="${r}" aria-pressed="${on}" class="reason ${on ? 'on' : ''}">${ic(i, 22)}${r}</button>`; }).join('')}</div>
@@ -84,6 +85,22 @@ function onboarding() {
     <div class="col" style="gap:6px"><label class="lbl" for="why">In your own words</label><textarea id="why" class="field" rows="3" data-in="why" placeholder="I want to run with my kids without getting out of breath.">${esc(p.why)}</textarea></div>
     <button class="btn mt-auto" data-a="finishOnb">Start my journey</button></main>`;
 }
+
+export function ftndScreen(topHtml, nextAction) {
+  const pr = S.data.profile; const ans = pr.ftndAnswers || [];
+  const done = ans.length === L.FTND.length && ans.every((a) => a !== null && a !== undefined);
+  const score = done ? ans.reduce((x, y) => x + y, 0) : null; const lv = L.ftndLevel(score);
+  return `<main class="screen">${topHtml}
+    <div class="col"><span class="eyebrow">Nicotine dependence test</span><h1 class="h1">How dependent is your body?</h1><span class="sub">6 quick questions from the Fagerström test, used by doctors worldwide. We use it to set the right pace for you.</span></div>
+    ${L.FTND.map((item, qi) => `<section class="card col" style="gap:10px"><span style="font-weight:700;font-size:15px;line-height:1.4">${qi + 1}. ${esc(item.q)}</span>
+      <div class="wrap">${item.a.map(([label, pts], ai) => `<button class="chip ${ans[qi] === pts && (pr.ftndPick || {})[qi] === ai ? 'on' : ''}" data-a="ftndAns" data-v="${qi}:${ai}">${esc(label)}</button>`).join('')}</div></section>`).join('')}
+    ${lv ? `<section class="hero col" style="gap:8px;border-radius:24px"><span class="eyebrow">Your score: ${score} / 10 · ${lv.label} dependence</span><span style="font-size:15px;line-height:1.5">${esc(lv.note)}</span>
+      ${pr.goal === 'cut' ? `<span class="muted" style="font-size:13px">Recommended: reduce to zero over <b style="color:#fff">${lv.weeks} weeks</b>.</span>` : ''}</section>` : `<span class="small" style="font-weight:500">Answer all 6 to see your result.</span>`}
+    <button class="btn mt-auto" data-a="${nextAction}" ${done ? '' : 'disabled style="opacity:.5"'}>${nextAction === 'onbNext' ? 'Continue' : 'Save result'}</button>
+    ${nextAction === 'onbNext' && !done ? '<button class="chiplink" style="align-self:center" data-a="onbNext">Skip for now</button>' : ''}
+  </main>`;
+}
+function ftnd() { return ftndScreen(`<div class="row"><button class="icon-btn" data-a="back" aria-label="Back">${ic('back', 18, 2)}</button><h1 class="h2 grow" style="font-size:20px">Dependence test</h1></div>`, 'ftndSave'); }
 
 function lock() {
   const p = S.data.profile; const pin = S.ui.pin || '';
@@ -97,12 +114,20 @@ function lock() {
 }
 
 const p = () => S.data.profile;
+function applyFtnd() {
+  const pr = p(); const a = pr.ftndAnswers || [];
+  if (a.length === L.FTND.length && a.every((x) => x !== null && x !== undefined)) { pr.ftnd = a.reduce((x, y) => x + y, 0); pr.taperWeeks = L.ftndLevel(pr.ftnd).weeks; }
+}
 register({
-  views: { onboarding, lock },
+  views: { onboarding, lock, ftnd },
   actions: {
     onbBack() { S.ui.onb = Math.max(0, S.ui.onb - 1); render(); },
     onbNext() { if (S.ui.onb === 0 && !p().startDate) p().startDate = L.ymd(Date.now()); S.ui.onb += 1; persist(); render(); },
     rerender() { render(); },
+    ftndAns(v) { const [qi, ai] = v.split(':').map(Number); const pr = p(); const pts = L.FTND[qi].a[ai][1];
+      pr.ftndAnswers = [...(pr.ftndAnswers || [])]; while (pr.ftndAnswers.length < L.FTND.length) pr.ftndAnswers.push(null); pr.ftndAnswers[qi] = pts;
+      pr.ftndPick = { ...(pr.ftndPick || {}), [qi]: ai }; applyFtnd(); persist(); render(); },
+    ftndSave() { applyFtnd(); persistNow(); A.back(); toast(p().ftnd !== null ? `Saved. Your plan now runs over ${p().taperWeeks} weeks.` : 'Saved'); },
     setGoal(v) { p().goal = v; persist(); render(); },
     setDate(v) { p().startDate = v; persist(); render(); },
     setBrand(v) { tap(); p().brand = v; persist(); render(); },
@@ -123,7 +148,7 @@ register({
       S.ui.pin = (S.ui.pin + v).slice(0, 4); render();
       if (S.ui.pin.length === 4) {
         const ok = (await hashPin(S.ui.pin)) === p().pinHash; S.ui.pin = '';
-        if (ok) { S.ui.unlocked = true; render(); } else toast('Wrong PIN');
+        if (ok) { S.ui.unlocked = true; render(); if (S.ui.pendingQuick) { const k = S.ui.pendingQuick; S.ui.pendingQuick = null; setTimeout(() => window.__breavoLink && window.__breavoLink('breavo://log/' + k), 50); } } else toast('Wrong PIN');
       }
     },
     pinDel() { S.ui.pin = S.ui.pin.slice(0, -1); render(); },

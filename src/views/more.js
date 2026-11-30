@@ -27,6 +27,10 @@ function me() {
       ${tile('passport', 'passport', 'Recovery passport', 'Life impact')}
       ${pr.features.social ? tile('support', 'users', 'Support', 'Partner, family, help') : ''}
       ${tile('history', 'clock', 'History', 'Edit or delete entries')}
+      ${tile('plans', 'check', 'Coping plans', (d().plans || []).length + ' if-then plans')}
+      ${tile('surf', 'wave', 'Urge surfing', 'Guided 3-minute exercise')}
+      ${tile('treatment', 'heart', 'Treatment & NRT', 'Medicines, counselling, help')}
+      ${tile('ftnd', 'pulse', 'Dependence test', pr.ftnd !== null && pr.ftnd !== undefined ? 'Score ' + pr.ftnd + '/10 · ' + L.ftndLevel(pr.ftnd).label : 'Fagerström, 6 questions')}
       ${tile('share', 'share', 'Share', 'Progress cards')}
     </div>
   </main>${tabs('me')}`;
@@ -44,6 +48,10 @@ function planView() {
       <div class="timeline">${rm.map((r, i) => { const cur = r.date && now >= r.date && (!rm[i + 1] || !rm[i + 1].date || now < rm[i + 1].date);
         return `<div class="step"><div class="rail"><span class="node ${r.date && now >= r.date ? 'done' : ''} ${cur ? 'now' : ''}">${r.date && now >= r.date && !cur ? ic('check', 12, 3.5) : ''}</span>${i === rm.length - 1 ? '' : '<span class="line"></span>'}</div><div class="body"><div class="between"><span style="font-size:12px;font-weight:800;color:var(--accent)">${r.when}</span><span class="small">${r.date ? new Date(r.date).toLocaleDateString() : ''}</span></div><b style="font-size:14px">${esc(r.title)}${cur ? ' · now' : ''}</b><span class="small" style="font-weight:500">${esc(r.text)}</span></div></div>`; }).join('')}</div></section>
     <div class="grid2"><button class="btn ghost" data-a="startDelay">${ic('timer', 18)} Delay challenge</button><button class="btn ghost" data-a="go" data-v="sos">${ic('sos', 18)} Craving SOS</button></div>
+    <section class="card col" style="gap:8px"><span class="h3">Your personal plan</span>
+      <span class="small" style="font-weight:500">${pr.ftnd !== null && pr.ftnd !== undefined ? `Dependence score ${pr.ftnd}/10 (${L.ftndLevel(pr.ftnd).label}). ${pr.goal === 'cut' ? `Your taper runs over ${pr.taperWeeks || 6} weeks.` : ''}` : 'Take the 6-question dependence test so Breavo can set the right pace for you.'}</span>
+      <div class="grid2"><button class="btn ghost" data-a="go" data-v="ftnd">${ic('pulse', 18)} Dependence test</button><button class="btn ghost" data-a="go" data-v="plans">${ic('check', 18)} Coping plans</button></div>
+      <button class="btn ghost" data-a="go" data-v="treatment">${ic('heart', 18)} Treatment & nicotine replacement</button></section>
     <section class="card col" style="gap:8px"><span class="h3">Change program</span><span class="small" style="font-weight:500">Switch between gradual and cold turkey, pick a new quit date or change your brand. Your history is kept.</span><button class="btn ghost" data-a="editPlan">Edit plan</button></section>
   </main>`;
 }
