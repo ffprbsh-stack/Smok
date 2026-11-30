@@ -91,9 +91,19 @@ export function inRange(data, from, to) { return data.logs.filter((l) => l.ts >=
 export const sum = (a) => a.reduce((x, y) => x + y, 0);
 export const avg = (a) => (a.length ? sum(a) / a.length : 0);
 
-export function smokedBetween(data, from, to) { return sum(smokes(data).filter((l) => l.ts >= from && l.ts < to).map(sticks)); }
-export function smokedOn(data, ts) { const s = dayStart(ts); return smokedBetween(data, s, s + DAY); }
-export function spentBetween(data, from, to) { return sum(smokes(data).filter((l) => l.ts >= from && l.ts < to).map((l) => l.cost || 0)); }
+export function smokedBetween(data, from, to) { let n = 0; for (const l of data.logs) if (l.type === 'smoke' && l.ts >= from && l.ts < to) n += sticks(l); return n; }
+// Per-day totals are cached and rebuilt only when the logs change (keeps big histories fast).
+let _dm = { sig: null, map: null };
+let _frameId = 0;
+function dayMap(data) {
+  if (_dm.frame === _frameId && _dm.ref === data && _frameId) return _dm.map;
+  let sig = data.logs.length; for (const l of data.logs) sig = (sig * 31 + (l.ts % 1000003) + (l.qty || 0) * 7 + (l.type === 'smoke' ? 1 : 2)) % 2147483647;
+  if (_dm.sig === sig && _dm.ref === data) { _dm.frame = _frameId; return _dm.map; }
+  const map = new Map(); for (const l of data.logs) if (l.type === 'smoke') { const k = dayStart(l.ts); map.set(k, (map.get(k) || 0) + sticks(l)); }
+  _dm = { sig, map, ref: data, frame: _frameId }; return map;
+}
+export function smokedOn(data, ts) { return dayMap(data).get(dayStart(ts)) || 0; }
+export function spentBetween(data, from, to) { let n = 0; for (const l of data.logs) if (l.type === 'smoke' && l.ts >= from && l.ts < to) n += l.cost || 0; return n; }
 
 export function lastSmokeTs(data, now = Date.now()) {
   const start = startTs(data);
@@ -160,7 +170,7 @@ export function nextMilestone(freeMs) {
 }
 // Smoke-free runs: gaps between cigarettes (and from plan start).
 export function runs(data, now = Date.now()) {
-  const start = startTs(data);
+  const start = Math.min(startTs(data), now);
   const ts = smokes(data).filter((l) => l.ts >= start).map((l) => l.ts).sort((a, b) => a - b);
   const pts = [start, ...ts, now]; const out = [];
   for (let i = 1; i < pts.length; i++) out.push({ from: pts[i - 1], to: pts[i], ms: pts[i] - pts[i - 1], current: i === pts.length - 1 });
@@ -360,6 +370,7 @@ export function xp(data, now = Date.now()) {
     journal: data.journal.length * 15, breathing: data.breathing.length * 10,
     reduction: Math.max(0, st.notSmoked) * 3
   };
+  for (const k of Object.keys(parts)) parts[k] = Math.max(0, parts[k] || 0);
   const total = sum(Object.values(parts));
   const level = Math.floor(Math.sqrt(total / 120)) + 1;
   const cur = 120 * Math.pow(level - 1, 2), next = 120 * Math.pow(level, 2);
@@ -421,10 +432,11 @@ export function badges(data, now = Date.now()) {
 }
 export function bests(data, now = Date.now()) {
   const longest = Math.max(0, ...runs(data, now).map((r) => r.ms));
+  const beatenBy = new Map(); for (const l of data.logs) if (l.type === 'craving') { const k = dayStart(l.ts); beatenBy.set(k, (beatenBy.get(k) || 0) + 1); }
   const s = startTs(data); let lowest = null, mostBeaten = 0;
   for (let d = dayStart(s); d < dayStart(now); d += DAY) {
     const v = smokedOn(data, d); lowest = lowest === null ? v : Math.min(lowest, v);
-    mostBeaten = Math.max(mostBeaten, cravings(data).filter((l) => l.ts >= d && l.ts < d + DAY).length);
+    mostBeaten = Math.max(mostBeaten, beatenBy.get(d) || 0);
   }
   return { longest, lowest, mostBeaten, freeDays: smokeFreeDays(data, now) };
 }
@@ -469,3 +481,18 @@ export function series(data, from, to) {
   for (let d = dayStart(from); d < to; d += step * DAY) out.push({ ts: d, label: step === 30 ? new Date(d).toLocaleString('en', { month: 'short' }) : step === 7 ? 'W' + (out.length + 1) : new Date(d).getDate(), v: Math.round((smokedBetween(data, d, Math.min(to, d + step * DAY)) / step) * 10) / 10 });
   return out;
 }
+
+// ---------- per-render memo ----------
+// Heavy engines are computed once per screen render instead of several times.
+const _memo = new Map();
+export function frame() { _memo.clear(); _frameId++; }
+function memo(name, fn) {
+  return (data, ...args) => {
+    const key = name + '|' + args.map((a) => (typeof a === 'object' ? JSON.stringify(a) : a)).join('|');
+    if (_memo.has(key)) return _memo.get(key);
+    const v = fn(data, ...args); _memo.set(key, v); return v;
+  };
+}
+runs = memo('runs', runs); xp = memo('xp', xp); badges = memo('badges', badges); bests = memo('bests', bests);
+finance = memo('finance', finance); weekCompare = memo('weekCompare', weekCompare); smokeFreeDays = memo('smokeFreeDays', smokeFreeDays);
+challenges = memo('challenges', challenges); patterns = memo('patterns', patterns); consistency = memo('consistency', consistency);

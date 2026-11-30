@@ -1,5 +1,5 @@
 import * as L from '../logic.js';
-import { S, A, render, persist, register, toast, go } from '../app.js';
+import { S, A, render, persist, register, toast, go, celebrate } from '../app.js';
 import { esc, ic, header, fmtLeft, sparkline, soon } from '../ui.js';
 
 const d = () => S.data;
@@ -58,7 +58,7 @@ register({
   views: { health, journal },
   actions: {
     jset(v) { const [k, n] = v.split(':'); S.ui.j[k] = Number(n); render(); },
-    jsave() { const data = d(); const e = S.ui.j; data.journal = data.journal.filter((x) => x.date !== e.date).concat({ ...e }); data.journal.sort((a, b) => a.date.localeCompare(b.date)); persist(); toast('Check-in saved. +15 XP'); render(); }
+    jsave() { const data = d(); const e = S.ui.j; data.journal = data.journal.filter((x) => x.date !== e.date).concat({ ...e }); data.journal.sort((a, b) => a.date.localeCompare(b.date)); persist(); render(); celebrate('+15 XP'); toast('Check-in saved'); }
   }
 });
 import { onInput } from '../app.js';

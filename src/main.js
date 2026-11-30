@@ -42,5 +42,5 @@ import './views/more.js';
       if (kind === 'risk' || kind === 'stress') go('sos'); else if (kind === 'evening' || kind === 'missed') go('journal');
     });
   }
-  window.__breavo = S;
+  if (import.meta.env.DEV || /[?&]debug\b/.test(location.search)) window.__breavo = S; // test hook only
 })();

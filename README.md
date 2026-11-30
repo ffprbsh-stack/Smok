@@ -31,7 +31,15 @@ Breavo is an offline-first Android app built for Nepal and beyond. It supports S
 One JSON record per profile, kept in Android's private **SharedPreferences** via `@capacitor/preferences`. Older "Clear" data is migrated automatically. The app also keeps 7 days of snapshots in its private storage, and Android Auto Backup backs up the app to your Google account. Encrypted `.breavo` backup files can be saved anywhere and restored on any phone.
 
 ## Build the APK
-Every push to `main` builds the app on GitHub and publishes **Breavo.apk** on the repo's Releases page.
+Every push to `main` builds an optimised **release** APK on GitHub and publishes **Breavo.apk** on the repo's Releases page.
+
+### Play Store bundle (AAB)
+Add these repository secrets (Settings → Secrets and variables → Actions) and every build will also publish **Breavo-playstore.aab**, signed with your private upload key:
+- `UPLOAD_KEYSTORE_BASE64`: your `.jks` upload keystore, base64-encoded
+- `UPLOAD_KEYSTORE_PASSWORD`
+- `UPLOAD_KEY_ALIAS` (default `upload`), `UPLOAD_KEY_PASSWORD` (defaults to the keystore password)
+
+Create the key once with `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`, and keep a safe backup of it. See `PRIVACY.md` for the store's privacy policy.
 On your own computer you need Node 22+, JDK 21 and the Android SDK. Then run `npm install` and `npm run apk`.
 
 All builds are signed with `android/app/debug.keystore`, so each new APK installs as an update over the last. That key is public: for a Play Store release, make your own private keystore.

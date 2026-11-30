@@ -17,14 +17,14 @@ function coach() {
       <div class="col grow" style="gap:2px"><span class="h3" style="font-size:16px">Breavo coach</span><span class="small" style="color:var(--accent)">24/7 · offline · remembers your goals</span></div>
       <button class="icon-btn" data-a="go" data-v="sos" aria-label="Emergency craving support">${ic('sos', 20)}</button></div>
     <section class="hero row" style="gap:16px;border-radius:26px">
-      <div class="orb-wrap"><div class="bg"></div><div class="orb" style="width:${step[2]}px;height:${step[2]}px"></div><span>${s.step === 0 ? step[1] : num(s.count)}</span></div>
+      <div class="orb-wrap"><div class="bg"></div><div class="orb" style="width:${step[2]}px;height:${step[2]}px;transition-duration:${typeof step[1] === 'number' ? step[1] : 1}s"></div><span>${s.step === 0 ? step[1] : num(s.count)}</span></div>
       <div class="col" style="gap:8px"><span class="eyebrow">${t('cravingSos')}</span><span style="font-size:18px;font-weight:800">${t(step[0])}</span>
         <span class="muted" style="font-size:12px;line-height:1.4">${t('sosText')}</span>
         <button class="btn-sm" style="align-self:flex-start;background:#fff;color:#15201A;height:44px" data-a="sos">${s.timer ? t('stop') : t('start')}</button></div>
     </section>
     <div class="chat">
       ${pr.why ? `<div class="bubble reason"><div class="eyebrow" style="margin-bottom:4px">Your reason</div><b>“${esc(pr.why)}”</b></div>` : ''}
-      ${chat.length ? chat.map((m, i) => `<div class="bubble ${m.from}">${esc(m.text)}${m.logId ? `<button class="undo" data-a="undoLog" data-v="${m.logId}">Undo</button>` : ''}</div>`).join('') : `<div class="bubble coach">Hi${pr.name ? ' ' + esc(pr.name) : ''}. ${esc(C.encouragement(d()))}\n\nTry: “I smoked 2 after lunch”, “I beat a craving”, “weekly report”, “give me tips”.</div>`}
+      ${chat.length ? chat.map((m, i) => `<div class="bubble ${m.from}">${esc(m.text)}${m.logId ? `<button class="undo" data-a="undoChatLog" data-v="${m.logId}">Undo</button>` : ''}</div>`).join('') : `<div class="bubble coach">Hi${pr.name ? ' ' + esc(pr.name) : ''}. ${esc(C.encouragement(d()))}\n\nTry: “I smoked 2 after lunch”, “I beat a craving”, “weekly report”, “give me tips”.</div>`}
     </div>
     <div class="wrap">${[['Daily report', 'daily report'], ['Weekly assessment', 'weekly assessment'], ['My strategy', 'strategy'], ['Tips for me', 'tips'], ['Why did I slip?', 'why did I slip'], ['Distract me', 'Distract me'], ['What do you remember?', 'what do you remember']].map(([l, v]) => `<button class="chip" data-a="quick" data-v="${v}">${l}</button>`).join('')}<button class="chip" data-a="go" data-v="slip">${t('slipped')}</button></div>
     <form class="composer" data-form="chatSend">
@@ -74,6 +74,6 @@ register({
   actions: {
     quick: (v) => coachSay(v), mic: () => micToggle(),
     chatSend(form) { const v = form.msg.value.trim(); if (v) { form.msg.value = ''; coachSay(v); } },
-    undoLog(id) { const data = d(); data.logs = data.logs.filter((l) => l.id !== id); data.chat.forEach((m) => { if (m.logId === id) { m.logId = null; m.text += ' (undone)'; } }); persist(); render(); toast('Removed'); }
+    undoChatLog(id) { const data = d(); data.logs = data.logs.filter((l) => l.id !== id); data.chat.forEach((m) => { if (m.logId === id) { m.logId = null; m.text += ' (undone)'; } }); persist(); render(); toast('Removed'); }
   }
 });

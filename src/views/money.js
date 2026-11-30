@@ -11,7 +11,7 @@ function money() {
   const m30 = []; for (let i = 29; i >= 0; i--) { const ts = L.dayStart(Date.now() - i * L.DAY); m30.push(L.spentBetween(data, ts, ts + L.DAY)); }
   return `<main class="screen">${header('Money')}
     <section class="hero col" style="gap:6px;border-radius:26px"><span class="eyebrow">Lifetime smoking spend</span>
-      <span style="font-size:34px;font-weight:800;letter-spacing:-1px">${M(f.lifetime)}</span>
+      <span style="font-size:34px;font-weight:800;letter-spacing:-1px" data-count>${M(f.lifetime)}</span>
       <span class="muted" style="font-size:13px">≈ ${M(f.lifetimeBefore)} over ${pr.yearsSmoked} years before Breavo + ${M(f.logged)} logged here</span></section>
     <div class="grid2">${stat(M(f.day), 'spent today')}${stat(M(f.week), 'last 7 days')}${stat(M(f.month), 'last 30 days')}${stat(M(f.year), 'last 12 months')}</div>
     <section class="card col" style="gap:8px"><span class="h3">Spending, last 30 days</span>${sparkline(m30, 320, 60, 'var(--warn)')}</section>
@@ -25,7 +25,7 @@ function money() {
       ${f.priceHistory.length ? f.priceHistory.slice(-5).reverse().map((h) => `<div class="between small"><span>${new Date(h.ts).toLocaleDateString()}</span><b>${M(h.price)}</b></div>`).join('') : '<span class="small" style="font-weight:500">Record a new price whenever it changes to track cigarette inflation.</span>'}
       ${f.priceChange !== null ? `<span style="font-size:14px;font-weight:700">Price change since first record: ${f.priceChange > 0 ? '+' : ''}${f.priceChange}%</span>` : ''}</section>
     <section class="soft col" style="gap:10px"><span class="eyebrow">Virtual savings balance</span>
-      <span style="font-size:28px;font-weight:800">${M(f.virtual)}</span><span class="small" style="font-weight:500">Every cigarette you avoid adds ${M(f.cpc)}. Move it to a real savings account and record it here.</span>
+      <span style="font-size:28px;font-weight:800" data-count>${M(f.virtual)}</span><span class="small" style="font-weight:500">Every cigarette you avoid adds ${M(f.cpc)}. Move it to a real savings account and record it here.</span>
       <div class="row"><input id="transfer" class="field" inputmode="numeric" placeholder="Amount moved" style="flex:1"><button class="btn-sm" data-a="transfer">Moved to savings</button></div>
       ${data.transferred ? `<span class="small">Moved to real savings so far: <b>${M(data.transferred)}</b></span>` : ''}
       <button class="btn ghost" data-a="go" data-v="goals">${ic('gift', 18)} Savings goal planner</button></section>

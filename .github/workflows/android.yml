@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Breavo
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  apk:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,23 +30,42 @@ jobs:
           npm run build
           npx cap sync android
 
-      - name: Build debug APK
+      - name: Build release APK (for direct install)
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Breavo.apk
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../Breavo.apk
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: breavo-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+      # Play Store bundle. Signed with your private upload key when these repo secrets exist:
+      # UPLOAD_KEYSTORE_BASE64, UPLOAD_KEYSTORE_PASSWORD, UPLOAD_KEY_ALIAS (optional), UPLOAD_KEY_PASSWORD (optional)
+      - name: Build Play Store bundle (AAB)
+        working-directory: android
+        env:
+          KS_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            export UPLOAD_KEYSTORE_PATH="$RUNNER_TEMP/upload.jks"
+            ./gradlew bundleRelease --no-daemon
+            cp app/build/outputs/bundle/release/app-release.aab ../Breavo-playstore.aab
+          else
+            echo "No upload key secrets set; skipping the Play Store bundle."
+          fi
 
-      - name: Publish APK as a release
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Breavo build ${{ github.run_number }}
-          body: Download Breavo.apk and open it on your Android phone.
-          files: android/app/build/outputs/apk/debug/Breavo.apk
+          body: |
+            **Breavo.apk**: download and open it on your Android phone. Installs as an update over earlier builds.
+            **Breavo-playstore.aab** (only when the upload key is set up): upload this to Google Play Console.
+          files: |
+            Breavo.apk
+            Breavo-playstore.aab
+          fail_on_unmatched_files: false
           make_latest: true

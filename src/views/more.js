@@ -26,6 +26,7 @@ function me() {
       ${tile('calendar', 'cal', 'Calendar', 'Your journey by day')}
       ${tile('passport', 'passport', 'Recovery passport', 'Life impact')}
       ${pr.features.social ? tile('support', 'users', 'Support', 'Partner, family, help') : ''}
+      ${tile('history', 'clock', 'History', 'Edit or delete entries')}
       ${tile('share', 'share', 'Share', 'Progress cards')}
     </div>
   </main>${tabs('me')}`;
@@ -122,7 +123,8 @@ function settings() {
       <div class="item"><span class="small" style="font-weight:500">Multi-device sync & cloud account</span><span class="tag">Coming soon</span></div>
     </div>
     <h2 class="h3 sec">About</h2>
-    <div class="list"><div class="item"><span class="small" style="font-weight:500">Breavo 2.0 · Offline-first. No ads, no tracking, no analytics. Your data never leaves this phone unless you export it.</span></div>
+    <div class="list"><div class="item"><span class="small" style="font-weight:500">Breavo 2.3 · Offline-first. No ads, no tracking, no analytics. Your data never leaves this phone unless you export it.</span></div>
+      <details class="item" style="display:block;padding:12px 0"><summary style="font-weight:700">Privacy policy</summary><div class="small" style="font-weight:500;line-height:1.5;margin-top:8px">Everything you enter is stored only on this phone, in Breavo's private storage. There are no accounts, servers, ads, analytics or tracking, and no location access. The microphone is used only when you tap it, and fingerprint unlock is handled by Android. Android's own backup may copy app data to your Google account. You can export or delete all data here at any time. Health milestones are general guidance, not medical advice.</div></details>
       <div class="item"><span class="small" style="font-weight:500">Breavo Plus subscription</span><span class="tag">Coming soon</span></div>
       <button class="item" data-a="exportErrors">Diagnostics: ${(d().errors || []).length} error(s) logged ${ic('download', 18)}</button>
       <button class="item" data-a="resetData" style="color:var(--warn)">Delete this profile's data ${ic('trash', 18)}</button></div>

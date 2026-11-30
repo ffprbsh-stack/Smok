@@ -236,3 +236,77 @@ html { font-size: 16px; }
 .chart .b i.none { background: var(--track); }
 .sosbg .bubble.reason { background: rgba(255,255,255,.08); color: #fff; }
 .sosbg .bubble.reason .eyebrow { color: var(--ring); }
+
+.toast { display: flex; align-items: center; gap: 14px; }
+.toast-btn { background: none; border: none; color: var(--ring); font-weight: 800; font-size: 14px; padding: 6px 4px; min-height: 36px; }
+.hrow { display: flex; align-items: center; gap: 12px; min-height: 56px; border-top: 1px solid var(--line); }
+.hdot { width: 28px; height: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; }
+.hdot.smoke { background: var(--warn); } .hdot.win { background: #1E6B57; }
+.hmain { flex: 1; background: none; border: none; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 8px 0; color: var(--ink); font-size: 14px; min-width: 0; }
+
+/* ================= Motion ================= */
+:root { --ease-out: cubic-bezier(.2,.8,.2,1); --spring: cubic-bezier(.34,1.56,.64,1); }
+/* Screen transitions: forward slides in from the right, back from the left, tabs fade up. */
+.screen.enter { animation: rise .32s var(--ease-out) both; }
+.screen.enter.from-right { animation-name: slideInR; }
+.screen.enter.from-left { animation-name: slideInL; }
+@keyframes slideInR { from { opacity: 0; transform: translateX(28px); } }
+@keyframes slideInL { from { opacity: 0; transform: translateX(-28px); } }
+/* Stagger the cards on a newly opened screen. */
+.screen.enter > * { animation: cardIn .45s var(--ease-out) both; }
+.screen.enter > *:nth-child(2) { animation-delay: .04s; } .screen.enter > *:nth-child(3) { animation-delay: .08s; }
+.screen.enter > *:nth-child(4) { animation-delay: .12s; } .screen.enter > *:nth-child(5) { animation-delay: .16s; }
+.screen.enter > *:nth-child(6) { animation-delay: .2s; } .screen.enter > *:nth-child(7) { animation-delay: .24s; }
+.screen.enter > *:nth-child(n+8) { animation-delay: .28s; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+/* Press feedback on everything tappable. */
+button, .tile, .kpi, a.item, .resource { transition: transform .12s var(--ease-out), background-color .2s, border-color .2s, color .2s, box-shadow .2s; }
+button:active:not(:disabled), .tile:active, a.item:active, .resource:active { transform: scale(.97); }
+.levels button:active, .stepper button:active { transform: scale(.9); }
+/* Bottom bar */
+nav.tabs button.on svg { animation: tabPop .35s var(--spring); }
+@keyframes tabPop { 0% { transform: scale(.8); } 100% { transform: scale(1); } }
+nav.tabs .fab { position: relative; }
+nav.tabs .fab::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--ring); opacity: 0; animation: fabPulse 3.2s ease-out infinite; pointer-events: none; }
+@keyframes fabPulse { 0% { opacity: .55; transform: scale(1); } 60%, 100% { opacity: 0; transform: scale(1.35); } }
+/* Selection feedback */
+.chip.on, .seg button.on, .moods button.on, .brand-card.on, .reason.on, .swatch.on, .avatar-pick.on { animation: selPop .28s var(--spring); }
+@keyframes selPop { 0% { transform: scale(.94); } 100% { transform: scale(1); } }
+.mission.done .tick { animation: tickPop .4s var(--spring); }
+@keyframes tickPop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
+.switch::after { transition: left .22s var(--spring); }
+/* Progress & charts */
+.bar > i { animation: grow 1s var(--ease-out) both; transform-origin: left; }
+.chart .b i { animation: barUp .7s var(--ease-out) both; transform-origin: bottom; }
+.chart .b:nth-child(2) i { animation-delay: .03s; } .chart .b:nth-child(3) i { animation-delay: .06s; } .chart .b:nth-child(4) i { animation-delay: .09s; }
+.chart .b:nth-child(5) i { animation-delay: .12s; } .chart .b:nth-child(6) i { animation-delay: .15s; } .chart .b:nth-child(n+7) i { animation-delay: .18s; }
+@keyframes barUp { from { transform: scaleY(0); } }
+.heat-row i { animation: fadeIn .5s ease both; }
+@keyframes fadeIn { from { opacity: 0; } }
+.dot { animation: pulse 2s ease infinite; }
+/* Breathing orb: size eases over the whole phase (4s in, 4s hold, 6s out). */
+.orb { transition-property: width, height; transition-timing-function: ease-in-out; }
+.orb-wrap .bg { animation: breathe 6s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.04); } }
+/* Garden sways gently */
+.sway { transform-box: fill-box; transform-origin: bottom center; animation: sway 4s ease-in-out infinite; }
+.sway.s2 { animation-duration: 5s; animation-delay: -1s; } .sway.s3 { animation-duration: 4.5s; animation-delay: -2s; }
+@keyframes sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+/* Toasts */
+#toast-root .toast { animation: toastIn .35s var(--spring) both; }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 24px) scale(.96); } to { transform: translate(-50%, 0); } }
+/* Chat bubbles */
+.bubble { animation: bubbleIn .3s var(--ease-out) both; }
+@keyframes bubbleIn { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+/* Celebration burst */
+.burst { position: fixed; left: 50%; top: 45%; width: 0; height: 0; z-index: 60; pointer-events: none; }
+.burst i { position: absolute; width: 9px; height: 14px; border-radius: 3px; left: -4px; top: -7px; animation: burst 1.1s var(--ease-out) forwards; }
+@keyframes burst { 0% { transform: translate(0, 0) rotate(0) scale(.4); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 80px)) rotate(var(--r)) scale(1); opacity: 0; } }
+.burst-text { position: absolute; left: 50%; top: -20px; transform: translateX(-50%); white-space: nowrap; font-size: 26px; font-weight: 800; color: var(--ink); background: var(--card); padding: 8px 16px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.18); animation: burstText 1.2s var(--spring) forwards; }
+@keyframes burstText { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.6); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.05); } 80% { opacity: 1; transform: translate(-50%, -16px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -30px) scale(.95); } }
+/* Lock screen */
+.pindot.on { animation: selPop .25s var(--spring); }
+/* Reduced motion: OS setting or Breavo's own switch */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+#toast-root .toast { width: max-content; max-width: calc(100% - 32px); white-space: normal; justify-content: space-between; }
+#toast-root .toast span { min-width: 0; }
